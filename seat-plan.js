@@ -8,11 +8,16 @@
  * (সেটিংস এই ডিভাইসের localStorage-এ থাকে, আর বিন্যাস প্রতিবার শিক্ষার্থী তালিকা থেকে নিজে হিসাব হয়)।
  *
  * কাজ:
- *   ১) কক্ষ সেটআপ: কক্ষের নাম, বেঞ্চের সংখ্যা, প্রতি বেঞ্চে কতজন, এক সারিতে কয়টি বেঞ্চ
- *   ২) শ্রেণি বাছাই (একাধিক)
+ *   ১) কক্ষ সেটআপ: নাম, বেঞ্চের সংখ্যা, প্রতি বেঞ্চে কতজন, এক সারিতে কয়টি বেঞ্চ,
+ *      এবং কক্ষে কারা বসবে (সবাই / শুধু ছাত্রী / শুধু ছাত্র)
+ *   ২) শ্রেণি বাছাই (একাধিক) + তালিকা থেকে যে কাউকে বাদ দেওয়া যায়
  *   ৩) স্বয়ংক্রিয় বিন্যাস: পাশের জন ও সামনের জন যেন একই শ্রেণির না হয় (রোল অনুযায়ী ক্রম)
- *   ৪) প্রিন্ট/PDF: প্রতি কক্ষের জন্য আলাদা পাতা + শেষে "নাম অনুযায়ী তালিকা"
+ *   ৪) প্রিন্ট/PDF: (ক) আসন চার্ট (প্রতি কক্ষ আলাদা পাতা + নাম অনুযায়ী তালিকা)
+ *                    (খ) টেবিল স্লিপ: প্রতিটি আসনের জন্য আলাদা কার্ড (৯৫×৫৫ মিমি, A4-তে ১০টি), কেটে টেবিলে বসানোর জন্য
  *   + নাম বা রোল লিখে খুঁজলে কোন কক্ষের কত নম্বর আসন তা দেখায়
+ *
+ * ছাত্রী/ছাত্র আলাদা করার নিয়ম: শ্রেণির নামে "বালিকা" বা "ছাত্রী" থাকলে সেটি ছাত্রী-শ্রেণি, বাকি সব ছাত্র-শ্রেণি।
+ * এর বাইরে কাউকে আলাদা করতে চাইলে "শিক্ষার্থী বাছাই" থেকে তাকে বাদ দিন।
  */
 (function () {
   'use strict';
@@ -23,6 +28,7 @@
   }
 
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const jsq = s => esc(String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/[\r\n\u2028\u2029]/g, ' '));
   const bn = n => String(n).replace(/\d/g, c => '০১২৩৪৫৬৭৮৯'[c]);
   const en = s => String(s).replace(/[০-৯]/g, c => '০১২৩৪৫৬৭৮৯'.indexOf(c));
   const el = id => document.getElementById(id);
@@ -34,19 +40,26 @@
 
   const KEY = 'sp_cfg1';
   const COLORS = ['#dbeafe', '#dcfce7', '#fef3c7', '#fce7f3', '#e0e7ff', '#ffedd5', '#ccfbf1', '#f3e8ff'];
+  const ACCENT = ['#2563eb', '#16a34a', '#d97706', '#db2777', '#4f46e5', '#ea580c', '#0d9488', '#9333ea'];
+  const WHO = { all: 'সবাই', girl: 'শুধু ছাত্রী', boy: 'শুধু ছাত্র' };
   let cfg = null;
   let P = null;          // সর্বশেষ হিসাব করা বিন্যাস
   let typeTimer = null;
+  let stuOpen = false;
+
+  const genderOf = c => (/বালিকা|ছাত্রী|মেয়ে|girl/i.test(String(c || '')) ? 'girl' : 'boy');
 
   function defCfg() {
-    return { exam: '', year: bn(new Date().getFullYear()), mix: true, classes: [], rooms: [{ name: 'কক্ষ ১', benches: 20, per: 2, cols: 4 }] };
+    return { exam: '', year: bn(new Date().getFullYear()), mix: true, classes: [], off: [], rooms: [{ name: 'কক্ষ ১', benches: 20, per: 2, cols: 4, who: 'all' }] };
   }
   function loadCfg() {
     let saved = null;
     try { saved = JSON.parse(ls.get(KEY, 'null')); } catch (e) { saved = null; }
     cfg = Object.assign(defCfg(), saved || {});
     if (!Array.isArray(cfg.classes)) cfg.classes = [];
+    if (!Array.isArray(cfg.off)) cfg.off = [];
     if (!Array.isArray(cfg.rooms) || !cfg.rooms.length) cfg.rooms = defCfg().rooms;
+    cfg.rooms.forEach(r => { if (!WHO[r.who]) r.who = 'all'; });
   }
   const saveCfg = () => ls.set(KEY, JSON.stringify(cfg));
 
@@ -67,6 +80,7 @@
   }
 
   // ================= ডিজাইন =================
+  const PAT = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='.14'%3E%3Crect x='8' y='8' width='24' height='24'/%3E%3Crect x='8' y='8' width='24' height='24' transform='rotate(45 20 20)'/%3E%3C/g%3E%3C/svg%3E\")";
   const old = el('spStyle');
   if (old) old.remove();
   const st = document.createElement('style');
@@ -85,6 +99,12 @@
 .sp-warn{margin:8px 0;padding:10px 12px;border-radius:12px;background:#fee2e2;color:#991b1b;font-size:13.5px;line-height:1.6}
 .sp-find{margin-top:8px}
 .sp-find p{margin:6px 0;padding:8px 10px;border-radius:10px;background:#e7f5f2;font-size:14px}
+.sp-stulist{max-height:360px;overflow:auto;margin-top:8px}
+.sp-clshd{display:flex;align-items:center;gap:6px;margin-top:12px;font-weight:800;color:#0a3a35}
+.sp-clshd span{flex:1}
+.sp-clshd button{width:auto;margin:0}
+.sp-btns{display:grid;gap:8px;margin-top:6px}
+.sp-btns button{margin:0}
 
 .sp-room{background:#fff;border:1px solid #dbe7e4;border-radius:18px;padding:14px;margin-top:14px;box-shadow:0 2px 12px rgba(15,118,110,.08);-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .sp-hd{text-align:center}
@@ -93,6 +113,8 @@
 .sp-tt{font-size:15px;font-weight:800;color:#0f766e;margin-top:2px}
 .sp-pill{display:inline-block;margin-top:4px;padding:2px 14px;border:1.5px solid #0f766e;border-radius:99px;font-size:12.5px;font-weight:700;color:#0b5e57}
 .sp-rn{margin:10px 0 4px;text-align:center;font-size:24px;font-weight:800;color:#0a3a35}
+.sp-who{display:inline-block;margin-left:8px;padding:1px 10px;border-radius:99px;background:#fce7f3;color:#9d174d;font-size:13px;vertical-align:middle}
+.sp-who.boy{background:#dbeafe;color:#1e40af}
 .sp-cl{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:6px 0 10px}
 .sp-cl span{padding:3px 10px;border-radius:99px;font-size:12px;font-weight:700;color:#12233f;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
 .sp-bb{text-align:center;margin:0 auto 8px;max-width:60%;padding:4px 0;border-radius:8px;background:#334155;color:#fff;font-size:12px;font-weight:700;letter-spacing:.5px}
@@ -111,6 +133,28 @@
 .sp-idx td{padding:5px 6px;border-bottom:1px solid #dbe7e4;text-align:center}
 .sp-idx tr:nth-child(even) td{background:#f4faf8}
 
+/* ---------- টেবিল স্লিপ ---------- */
+.sp-slips{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px}
+.sp-cell{box-sizing:border-box}
+.sp-slip{box-sizing:border-box;width:359px;height:208px;flex:none;zoom:var(--z,1);display:flex;flex-direction:column;overflow:hidden;border-radius:14px;border:2.5px solid var(--ac,#0f766e);background:linear-gradient(#fffdf6,#fffdf6);color:#12233f;line-height:1.3;-webkit-print-color-adjust:exact;print-color-adjust:exact;box-shadow:0 8px 20px -12px rgba(11,94,87,.6)}
+.sp-sh{flex:none;height:46px;display:flex;align-items:center;gap:8px;padding:0 10px;color:#fff;background:${PAT},linear-gradient(100deg,#0b5e57,#0f766e 60%,#14917f)}
+.sp-sh img{width:34px;height:34px;border-radius:50%;background:#fff;object-fit:contain;padding:2px;box-sizing:border-box;flex:none}
+.sp-shn{flex:1;min-width:0;text-align:center}
+.sp-shn .sp-fit{font-size:17px;font-weight:800}
+.sp-shn small{display:block;font-size:11px;font-weight:600;color:#d3f1ea;line-height:1.2}
+.sp-sb{flex:1;min-height:0;display:flex;align-items:center;gap:12px;padding:6px 12px}
+.sp-sn{flex:none;width:78px;height:84px;border-radius:18px;background:var(--bg,#e8f4f1);box-shadow:inset 0 0 0 2.5px var(--ac,#0f766e);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.sp-sn small{font-size:12px;font-weight:800;color:#475569}
+.sp-sn b{font-size:38px;line-height:1.05;font-weight:800;color:#0b5e57}
+.sp-si{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.sp-sname .sp-fit{font-size:23px;font-weight:800;color:#12233f}
+.sp-sc{font-size:14px;font-weight:700;color:#0f766e}
+.sp-sr{align-self:flex-start;padding:2px 12px;border-radius:99px;background:var(--bg,#e8f4f1);box-shadow:inset 0 0 0 1px var(--ac,#0f766e);font-size:13px;font-weight:800;color:#0b5e57}
+.sp-sf{flex:none;height:24px;display:flex;align-items:center;justify-content:center;background:var(--bg,#e8f4f1);border-top:1.5px solid var(--ac,#0f766e);font-size:12px;font-weight:800;color:#0b5e57}
+.sp-fit{display:block;width:100%;overflow:hidden;white-space:nowrap}
+.sp-measure{position:absolute;left:-10000px;top:0;width:190mm}
+.sp-measure .sp-slip{width:346px;height:200px;zoom:1 !important}
+
 #spPrintRoot{display:none}
 @media print{
   body.sp-pm > :not(#spPrintRoot){display:none !important}
@@ -122,6 +166,10 @@
   body.sp-pm .sp-scroll{overflow:visible}
   body.sp-pm .sp-idx thead{display:table-header-group}
   body.sp-pm .sp-idx tr{break-inside:avoid;page-break-inside:avoid}
+  body.sp-pm .sp-sheet{display:grid;grid-template-columns:repeat(2,95mm);justify-content:center;align-content:start;break-after:page;page-break-after:always}
+  body.sp-pm .sp-sheet:last-child{break-after:auto;page-break-after:auto}
+  body.sp-pm .sp-cell{width:95mm;height:55mm;padding:1.5mm;border:0.3mm dashed #94a3b8;break-inside:avoid;page-break-inside:avoid}
+  body.sp-pm .sp-slip{width:100%;height:100%;zoom:1 !important;box-shadow:none}
 }`;
   document.head.appendChild(st);
 
@@ -137,16 +185,21 @@
     if (ra !== '' && rb !== '' && !isNaN(na) && !isNaN(nb) && na !== nb) return na - nb;
     return ra.localeCompare(rb, 'bn') || String(a.name).localeCompare(String(b.name), 'bn');
   }
+  const allStudents = () => (typeof studentsCache !== 'undefined' ? studentsCache : []);
 
   function plan() {
-    const all = typeof studentsCache !== 'undefined' ? studentsCache : [];
-    const queues = cfg.classes.map(c => ({ c, list: all.filter(s => (s.className || '') === c).sort(rollCmp), p: 0 }));
+    const all = allStudents();
+    const off = new Set(cfg.off);
+    const queues = cfg.classes.map(c => ({
+      c, g: genderOf(c), p: 0,
+      list: all.filter(s => (s.className || '') === c && !off.has(s.id)).sort(rollCmp)
+    }));
     const totalStudents = queues.reduce((n, q) => n + q.list.length, 0);
     const rooms = cfg.rooms.map(r => {
       const per = num(r.per, 2, 1, 4), benches = num(r.benches, 0, 0, 300), cols = num(r.cols, 4, 1, 8);
       const grid = [];
       for (let b = 0; b < benches; b++) grid.push(new Array(per).fill(null));
-      return { name: String(r.name || '').trim() || 'কক্ষ', per, cols, benches, grid };
+      return { name: String(r.name || '').trim() || 'কক্ষ', per, cols, benches, who: r.who || 'all', grid };
     });
     const totalSeats = rooms.reduce((n, r) => n + r.benches * r.per, 0);
     const left = q => q.list.length - q.p;
@@ -155,7 +208,7 @@
     rooms.forEach(room => {
       for (let b = 0; b < room.benches; b++) {
         for (let k = 0; k < room.per; k++) {
-          let cand = queues.filter(q => left(q) > 0);
+          let cand = queues.filter(q => left(q) > 0 && (room.who === 'all' || q.g === room.who));
           if (!cand.length) return;
           if (cfg.mix) {
             const lf = k > 0 ? room.grid[b][k - 1] : (b % room.cols > 0 ? room.grid[b - 1][room.per - 1] : null);
@@ -172,18 +225,23 @@
     const unseated = [];
     queues.forEach(q => { for (let i = q.p; i < q.list.length; i++) unseated.push(q.list[i]); });
     const where = {};
+    const slips = [];
     rooms.forEach(room => room.grid.forEach((bench, b) => bench.forEach((s, k) => {
-      if (s) where[s.id] = { room: room.name, seat: b * room.per + k + 1 };
+      if (s) { where[s.id] = { room: room.name, seat: b * room.per + k + 1 }; slips.push({ s, room: room.name, seat: b * room.per + k + 1 }); }
     })));
-    return { rooms, unseated, totalStudents, totalSeats, where, queues };
+    rooms.forEach(room => { room.count = room.grid.reduce((n, bench) => n + bench.filter(Boolean).length, 0); });
+    return { rooms, unseated, totalStudents, totalSeats, where, queues, slips };
   }
 
   // ================= দৃশ্য =================
-  const colorOf = c => COLORS[Math.max(0, cfg.classes.indexOf(c)) % COLORS.length];
+  const ci = c => Math.max(0, cfg.classes.indexOf(c));
+  const colorOf = c => COLORS[ci(c) % COLORS.length];
+  const accOf = c => ACCENT[ci(c) % ACCENT.length];
   const clsLabel = c => { const t = String(c || '').trim(); return t && !/শ্রেণি/.test(t) ? t + ' শ্রেণি' : t; };
+  const examText = () => [String(cfg.exam || '').trim(), String(cfg.year || '').trim()].filter(Boolean).join(' ');
 
   function headHtml(b) {
-    const exam = [String(cfg.exam || '').trim(), String(cfg.year || '').trim()].filter(Boolean).join(' ');
+    const exam = examText();
     return `<div class="sp-hd">${b.logo ? `<img class="sp-logo" src="${esc(b.logo)}" alt="">` : ''}`
       + (b.name ? `<div class="sp-mn">${esc(b.name)}</div>` : '')
       + `<div class="sp-tt">পরীক্ষার আসন বিন্যাস</div>${exam ? `<div class="sp-pill">${esc(exam)}</div>` : ''}</div>`;
@@ -204,7 +262,7 @@
       const rng = isFinite(o.lo) ? ' (রোল ' + bn(o.lo) + (o.hi !== o.lo ? '–' + bn(o.hi) : '') + ')' : '';
       return `<span style="background:${colorOf(c)}">${esc(clsLabel(c))}: ${bn(o.n)} জন${esc(rng)}</span>`;
     }).join('');
-    const total = Object.keys(stat).reduce((n, c) => n + stat[c].n, 0);
+    const total = room.count;
     const benches = room.grid.map((bench, bi) => {
       const seats = bench.map((s, k) => {
         const no = bi * room.per + k + 1;
@@ -214,8 +272,9 @@
       return `<div class="sp-bench">${seats}</div>`;
     }).join('');
     const minW = Math.min(room.cols, room.benches || 1) * room.per * 74;
+    const whoTag = room.who !== 'all' ? `<span class="sp-who ${room.who}">${room.who === 'girl' ? 'ছাত্রী' : 'ছাত্র'}</span>` : '';
     return `<div class="sp-room">${headHtml(b)}
-      <div class="sp-rn">${esc(room.name)}</div>
+      <div class="sp-rn">${esc(room.name)}${whoTag}</div>
       <div class="sp-cl">${chips || '<span>কেউ নেই</span>'}</div>
       <div class="sp-bb">সামনে (বোর্ড)</div>
       <div class="sp-scroll"><div class="sp-bg" style="grid-template-columns:repeat(${room.cols},1fr);min-width:${minW}px">${benches}</div></div>
@@ -233,11 +292,50 @@
       <table><thead><tr><th>শ্রেণি</th><th>রোল</th><th>নাম</th><th>কক্ষ</th><th>আসন</th></tr></thead><tbody>${rows}</tbody></table></div>`;
   }
 
+  // একটি টেবিল স্লিপ (প্রতিটি আসনের জন্য)
+  function slipHtml(x, b) {
+    const s = x.s, c = s.className || '';
+    const exam = examText();
+    return `<div class="sp-cell"><div class="sp-slip" style="--ac:${accOf(c)};--bg:${colorOf(c)}">
+      <div class="sp-sh">${b.logo ? `<img src="${esc(b.logo)}" alt="">` : ''}<div class="sp-shn"><span class="sp-fit" data-fit="10" style="font-size:17px">${esc(b.name || 'পরীক্ষার আসন')}</span><small>পরীক্ষার আসন</small></div></div>
+      <div class="sp-sb">
+        <div class="sp-sn"><small>আসন</small><b>${bn(x.seat)}</b></div>
+        <div class="sp-si">
+          <div class="sp-sname"><span class="sp-fit" data-fit="12" style="font-size:23px">${esc(s.name)}</span></div>
+          <div class="sp-sc">${esc(clsLabel(c))}${s.roll ? ' · রোল ' + esc(bn(s.roll)) : ''}</div>
+          <div class="sp-sr">${esc(x.room)}</div>
+        </div>
+      </div>
+      <div class="sp-sf">${exam ? `<span class="sp-fit" data-fit="9" style="font-size:12px;text-align:center">${esc(exam)}</span>` : 'আপনার আসন এটি'}</div>
+    </div></div>`;
+  }
+
+  function slipPagesHtml(b) {
+    let html = '';
+    for (let i = 0; i < P.slips.length; i += 10) {
+      html += '<div class="sp-sheet">' + P.slips.slice(i, i + 10).map(x => slipHtml(x, b)).join('') + '</div>';
+    }
+    return html;
+  }
+
+  function fitText(scope) {
+    (scope || document).querySelectorAll('[data-fit]').forEach(e => {
+      let fs = parseFloat(e.style.fontSize) || 14;
+      const min = Number(e.getAttribute('data-fit')) || 9;
+      let guard = 0;
+      while (e.scrollWidth > e.clientWidth + 1 && fs > min && guard++ < 40) { fs -= 0.5; e.style.fontSize = fs + 'px'; }
+    });
+  }
+  function fitZoom() {
+    const prev = el('spSlipPrev');
+    if (prev) prev.style.setProperty('--z', String(Math.min(1, (prev.clientWidth || 359) / 359)));
+  }
+
   function paintResult() {
     const box = el('spResult');
     if (!box) return;
     P = plan();
-    const sum = el('spSum'), btn = el('spPrintBtn'), warn = el('spWarn');
+    const sum = el('spSum'), warn = el('spWarn');
     const ready = P.totalStudents > 0 && P.totalSeats > 0;
     if (sum) {
       sum.textContent = !cfg.classes.length ? 'প্রথমে শ্রেণি বাছুন'
@@ -245,12 +343,20 @@
     }
     if (warn) {
       warn.innerHTML = P.unseated.length
-        ? `<div class="sp-warn">আসন কম পড়েছে! ${bn(P.unseated.length)} জনের আসন হয়নি। আরও বেঞ্চ বা কক্ষ যোগ করুন।</div>` : '';
+        ? `<div class="sp-warn">${bn(P.unseated.length)} জনের আসন হয়নি। আরও বেঞ্চ বা কক্ষ যোগ করুন, অথবা কক্ষের "কারা বসবে" ঠিক আছে কিনা দেখুন।</div>` : '';
     }
-    if (btn) btn.disabled = !(ready && String(cfg.exam).trim());
-    if (!ready) { box.innerHTML = ''; return; }
+    const okBtn = ready && String(cfg.exam).trim();
+    ['spPrintBtn', 'spSlipBtn'].forEach(id => { const b = el(id); if (b) b.disabled = !okBtn; });
+    const prev = el('spSlipPrev');
+    if (!ready) { box.innerHTML = ''; if (prev) prev.innerHTML = ''; return; }
     const b = madrasaBrand();
-    box.innerHTML = P.rooms.filter(r => r.benches > 0).map(r => roomHtml(r, b)).join('') + indexHtml(b);
+    box.innerHTML = P.rooms.filter(r => r.count > 0).map(r => roomHtml(r, b)).join('') + indexHtml(b);
+    if (prev) {
+      prev.innerHTML = P.slips.length
+        ? `<h3 style="margin:16px 2px 0">টেবিল স্লিপের নমুনা</h3><p class="sp-hint">প্রিন্টে সব আসনের জন্য আলাদা স্লিপ হবে (A4-তে ১০টি)। কেটে টেবিলে বসান।</p><div class="sp-slips">${P.slips.slice(0, 2).map(x => slipHtml(x, b)).join('')}</div>` : '';
+      fitZoom();
+      fitText(prev);
+    }
   }
 
   function roomCfgHtml(r, i) {
@@ -259,15 +365,34 @@
       ${f('name', 'কক্ষের নাম', r.name)}
       <div class="sp-grid2">${f('benches', 'বেঞ্চের সংখ্যা', r.benches, 'n')}${f('per', 'প্রতি বেঞ্চে কতজন (১–৪)', r.per, 'n')}</div>
       ${f('cols', 'এক সারিতে কয়টি বেঞ্চ', r.cols, 'n')}
+      <label>এই কক্ষে কারা বসবে</label>
+      <select onchange="spRoom(${i},'who',this.value)">${Object.keys(WHO).map(k => `<option value="${k}"${(r.who || 'all') === k ? ' selected' : ''}>${WHO[k]}</option>`).join('')}</select>
       ${cfg.rooms.length > 1 ? `<button class="small danger" style="margin-top:8px" onclick="spDelRoom(${i})">এই কক্ষ মুছুন</button>` : ''}
     </div>`;
+  }
+
+  function stuSumText() {
+    const all = allStudents();
+    const n = all.filter(s => cfg.classes.indexOf(s.className || '') > -1).length;
+    const picked = all.filter(s => cfg.classes.indexOf(s.className || '') > -1 && cfg.off.indexOf(s.id) < 0).length;
+    return 'শিক্ষার্থী বাছাই / বাদ দিন (' + bn(picked) + '/' + bn(n) + ')';
+  }
+
+  function stuListHtml() {
+    if (!cfg.classes.length) return '<p class="sp-hint">আগে উপরে শ্রেণি বাছুন।</p>';
+    const all = allStudents();
+    return cfg.classes.map((c, i) => {
+      const list = all.filter(s => (s.className || '') === c).sort(rollCmp);
+      return `<div class="sp-clshd"><span>${esc(c)}</span><button class="secondary small" onclick="spClassAll(${i},true)">সবাই</button><button class="secondary small" onclick="spClassAll(${i},false)">কেউ না</button></div>`
+        + list.map(s => `<label class="sp-chk sp-stu" data-n="${esc((s.name || '') + ' ' + (s.roll == null ? '' : s.roll) + ' ' + bn(s.roll == null ? '' : s.roll)).toLowerCase()}"><input type="checkbox" ${cfg.off.indexOf(s.id) > -1 ? '' : 'checked'} onchange="spTogStu('${jsq(s.id)}')"><span>${esc(s.name)}</span><small>${s.roll ? 'রোল ' + esc(bn(s.roll)) : ''}</small></label>`).join('');
+    }).join('');
   }
 
   function paintUi() {
     const ui = el('spUi');
     if (!ui) return;
     const classes = typeof getClassList === 'function' ? getClassList() : [];
-    const all = typeof studentsCache !== 'undefined' ? studentsCache : [];
+    const all = allStudents();
     cfg.classes = cfg.classes.filter(c => classes.indexOf(c) > -1);
     ui.innerHTML = `<h2>পরীক্ষার আসন বিন্যাস</h2>
       <label>পরীক্ষার নাম</label>
@@ -275,15 +400,25 @@
       <label>শিক্ষাবর্ষ</label>
       <input value="${esc(cfg.year)}" oninput="spCfg('year',this.value)">
       <label>কোন কোন শ্রেণি একসাথে বসবে</label>
-      ${classes.map(c => `<label class="sp-chk"><input type="checkbox" ${cfg.classes.indexOf(c) > -1 ? 'checked' : ''} onchange="spTogClass(${classes.indexOf(c)})"><span class="sp-dot" style="background:${colorOf(c)}"></span><span>${esc(c)}</span><small>${bn(all.filter(s => (s.className || '') === c).length)} জন</small></label>`).join('') || '<p class="muted">কোনো শ্রেণি পাওয়া যায়নি</p>'}
+      ${classes.map((c, i) => `<label class="sp-chk"><input type="checkbox" ${cfg.classes.indexOf(c) > -1 ? 'checked' : ''} onchange="spTogClass(${i})"><span class="sp-dot" style="background:${colorOf(c)}"></span><span>${esc(c)}</span><small>${bn(all.filter(s => (s.className || '') === c).length)} জন</small></label>`).join('') || '<p class="muted">কোনো শ্রেণি পাওয়া যায়নি</p>'}
+      <details${stuOpen ? ' open' : ''} ontoggle="spSetOpen(this.open)">
+        <summary id="spStuSum">${stuSumText()}</summary>
+        <p class="sp-hint">যাকে বসাতে চান না, তার টিক তুলে দিন (যেমন ছাত্র বা ছাত্রী আলাদা রাখতে)। অথবা নিচের "কক্ষ" অংশে কক্ষ অনুযায়ী ছাত্রী/ছাত্র ঠিক করুন।</p>
+        <input placeholder="নাম বা রোল লিখে খুঁজুন" oninput="spStuFilter(this.value)">
+        <div class="sp-stulist" id="spStuList">${stuListHtml()}</div>
+        <button class="secondary small" style="margin-top:8px" onclick="spResetOff()">সবাইকে আবার যোগ করুন</button>
+      </details>
       <label class="sp-chk" style="margin-top:10px"><input type="checkbox" ${cfg.mix ? 'checked' : ''} onchange="spCfg('mix',this.checked)"><span>শ্রেণি মিশিয়ে বসান (পাশে ও সামনে একই শ্রেণি নয়)</span></label>
       <h3 style="margin:14px 0 0">কক্ষ</h3>
       ${cfg.rooms.map(roomCfgHtml).join('')}
       <button class="secondary small" style="margin-top:10px" onclick="spAddRoom()">+ আরেকটি কক্ষ যোগ করুন</button>
       <p id="spSum" class="sp-sum"></p>
       <div id="spWarn"></div>
-      <p class="sp-hint" style="margin:0 2px 10px">প্রিন্টের সময় কাগজ A4 লম্বালম্বি (Portrait) রাখবেন। প্রতি কক্ষের জন্য আলাদা পাতা হবে, শেষে নাম অনুযায়ী তালিকা।</p>
-      <button id="spPrintBtn" onclick="spPrint()">প্রিন্ট / PDF করুন</button>
+      <div class="sp-btns">
+        <button id="spSlipBtn" onclick="spPrint('slips')">টেবিল স্লিপ প্রিন্ট করুন (প্রতি আসনে একটি)</button>
+        <button id="spPrintBtn" class="secondary" onclick="spPrint('chart')">আসন চার্ট প্রিন্ট / PDF করুন</button>
+      </div>
+      <p class="sp-hint" style="margin:8px 2px 0">প্রিন্টের সময় কাগজ A4 লম্বালম্বি (Portrait), স্কেল ১০০% রাখবেন।</p>
       <label style="margin-top:14px">কার আসন কোথায়? (নাম বা রোল লিখুন)</label>
       <input placeholder="খুঁজুন" oninput="spFind(this.value)">
       <div id="spFindOut" class="sp-find"></div>`;
@@ -291,7 +426,7 @@
 
   function show() {
     loadCfg();
-    setScreen('<div id="spWrap"><div class="card sp-ui sp-noprint" id="spUi">লোড হচ্ছে...</div><div id="spResult"></div></div>');
+    setScreen('<div id="spWrap"><div class="card sp-ui sp-noprint" id="spUi">লোড হচ্ছে...</div><div class="sp-noprint" id="spSlipPrev"></div><div id="spResult"></div></div>');
     let tries = 0;
     const go = () => {
       if (!el('spUi')) return;
@@ -304,15 +439,17 @@
 
   // ================= ক্রিয়া =================
   const later = () => { clearTimeout(typeTimer); typeTimer = setTimeout(paintResult, 300); };
+  const repaintAll = () => { saveCfg(); paintUi(); paintResult(); };
   window.spCfg = (k, v) => { cfg[k] = (typeof v === 'boolean') ? v : String(v == null ? '' : v); saveCfg(); later(); };
   window.spRoom = (i, k, v) => { if (!cfg.rooms[i]) return; cfg.rooms[i][k] = v; saveCfg(); later(); };
+  window.spSetOpen = o => { stuOpen = !!o; };
   window.spAddRoom = () => {
-    cfg.rooms.push({ name: 'কক্ষ ' + bn(cfg.rooms.length + 1), benches: 20, per: 2, cols: 4 });
-    saveCfg(); paintUi(); paintResult();
+    cfg.rooms.push({ name: 'কক্ষ ' + bn(cfg.rooms.length + 1), benches: 20, per: 2, cols: 4, who: 'all' });
+    repaintAll();
   };
   window.spDelRoom = i => {
     if (cfg.rooms.length < 2 || !confirm('এই কক্ষ মুছতে চান?')) return;
-    cfg.rooms.splice(i, 1); saveCfg(); paintUi(); paintResult();
+    cfg.rooms.splice(i, 1); repaintAll();
   };
   window.spTogClass = i => {
     const classes = typeof getClassList === 'function' ? getClassList() : [];
@@ -320,7 +457,30 @@
     if (c === undefined) return;
     const at = cfg.classes.indexOf(c);
     if (at > -1) cfg.classes.splice(at, 1); else cfg.classes.push(c);
-    saveCfg(); paintUi(); paintResult();
+    repaintAll();
+  };
+  window.spTogStu = id => {
+    const at = cfg.off.indexOf(id);
+    if (at > -1) cfg.off.splice(at, 1); else cfg.off.push(id);
+    saveCfg();
+    const sm = el('spStuSum');
+    if (sm) sm.textContent = stuSumText();
+    paintResult();
+  };
+  window.spClassAll = (i, on) => {
+    const c = cfg.classes[i];
+    if (c === undefined) return;
+    const ids = allStudents().filter(s => (s.className || '') === c).map(s => s.id);
+    cfg.off = cfg.off.filter(x => ids.indexOf(x) < 0);
+    if (!on) cfg.off = cfg.off.concat(ids);
+    repaintAll();
+  };
+  window.spResetOff = () => { cfg.off = []; repaintAll(); };
+  window.spStuFilter = v => {
+    const q = String(v || '').trim().toLowerCase();
+    document.querySelectorAll('#spStuList .sp-stu').forEach(r => {
+      r.style.display = !q || r.getAttribute('data-n').indexOf(q) > -1 ? '' : 'none';
+    });
   };
   window.spFind = v => {
     const out = el('spFindOut');
@@ -338,16 +498,28 @@
     }).join('') || '<p>কেউ পাওয়া যায়নি</p>';
   };
 
-  window.spPrint = function () {
+  window.spPrint = function (kind) {
     const box = el('spResult');
-    if (!box || !box.querySelector('.sp-room')) { alert('আগে শ্রেণি বাছুন ও কক্ষ ঠিক করুন।'); return; }
+    if (!box || !P || !P.slips.length) { alert('আগে শ্রেণি বাছুন ও কক্ষ ঠিক করুন।'); return; }
     if (!String(cfg.exam).trim()) { alert('প্রথমে পরীক্ষার নাম লিখুন।'); return; }
-    if (P && P.unseated.length && !confirm(bn(P.unseated.length) + ' জনের আসন হয়নি। তবু প্রিন্ট করবেন?')) return;
+    if (P.unseated.length && !confirm(bn(P.unseated.length) + ' জনের আসন হয়নি। তবু প্রিন্ট করবেন?')) return;
     let root = el('spPrintRoot');
     if (root) root.remove();
     root = document.createElement('div');
     root.id = 'spPrintRoot';
-    root.innerHTML = box.innerHTML;
+    if (kind === 'slips') {
+      root.innerHTML = slipPagesHtml(madrasaBrand());
+      // মাপ ঠিক করতে সাময়িকভাবে পর্দার বাইরে দেখানো হয়
+      const m = document.createElement('div');
+      m.className = 'sp-measure';
+      m.innerHTML = root.innerHTML;
+      document.body.appendChild(m);
+      fitText(m);
+      root.innerHTML = m.innerHTML;
+      m.remove();
+    } else {
+      root.innerHTML = box.innerHTML;
+    }
     document.body.appendChild(root);
     document.body.classList.add('sp-pm');
     const pg = document.createElement('style');
@@ -361,6 +533,7 @@
     window.addEventListener('afterprint', done, { once: true });
     setTimeout(() => { try { window.print(); } catch (e) { done(); } }, 300);
   };
+  window.addEventListener('resize', fitZoom);
 
   const prevTab = window.teacherTab;
   window.teacherTab = function (tab) {
