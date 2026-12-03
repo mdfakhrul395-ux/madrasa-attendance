@@ -1,10 +1,10 @@
-আসন বিন্যাস (seat-plan.js) — বসানোর নিয়ম
+আসন বিন্যাস — আপলোডের নিয়ম
 
-১) seat-plan.js ফাইলটি GitHub রিপোজিটরির মূল ফোল্ডারে আপলোড করুন।
-২) index.html-এ admit-card.js এর ঠিক নিচের লাইনে এটি যোগ করুন:
-   <script defer src="seat-plan.js"></script>
-৩) service-worker.js এর ক্যাশ তালিকায় "seat-plan.js" যোগ করুন এবং CACHE_NAME এক ধাপ বাড়ান।
-৪) Firestore rules বদলাতে হবে না।
-৫) অ্যাপ খুলে "আরও" মেনু > "আসন বিন্যাস" ট্যাবে যান।
+এই জিপের ৩টি ফাইল GitHub রিপোজিটরির মূল ফোল্ডারে আপলোড করুন (পুরনোগুলো বদলে যাবে):
+  ১) seat-plan.js        (নতুন ফাইল)
+  ২) index.html          (admit-card.js এর নিচে seat-plan.js এর লাইন যোগ করা হয়েছে)
+  ৩) service-worker.js   (seat-plan.js ক্যাশ তালিকায় যোগ, CACHE_NAME v84 থেকে v85)
 
+Firestore rules বদলাতে হবে না।
+অ্যাপ খুলে "আরও" মেনু > "আসন বিন্যাস" ট্যাবে যান।
 প্রিন্টের সময় কাগজ A4 লম্বালম্বি (Portrait) রাখবেন।
