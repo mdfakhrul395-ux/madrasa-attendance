@@ -166,6 +166,21 @@
   body.sp-pm .sp-scroll{overflow:visible}
   body.sp-pm .sp-idx thead{display:table-header-group}
   body.sp-pm .sp-idx tr{break-inside:avoid;page-break-inside:avoid}
+  body.sp-pm .sp-bg{min-width:0 !important;gap:3.5mm}
+  body.sp-pm .sp-bench{padding:1.6mm;gap:1.2mm;border-radius:3mm;border-width:0.4mm}
+  body.sp-pm .sp-seat{padding:2.2mm 0.8mm 2.4mm;gap:0.8mm;border-radius:2mm;justify-content:center}
+  body.sp-pm .sp-seat i{font-size:7pt}
+  body.sp-pm .sp-seat b{-webkit-line-clamp:3}
+  body.sp-pm .sp-sz-sm .sp-seat b{font-size:8.5pt}
+  body.sp-pm .sp-sz-sm .sp-seat small{font-size:6.8pt}
+  body.sp-pm .sp-sz-mid .sp-seat b{font-size:10.5pt}
+  body.sp-pm .sp-sz-mid .sp-seat small{font-size:8pt}
+  body.sp-pm .sp-sz-big .sp-seat b{font-size:13pt}
+  body.sp-pm .sp-sz-big .sp-seat small{font-size:9.5pt}
+  body.sp-pm .sp-sz-big .sp-seat i{font-size:9pt}
+  body.sp-pm .sp-room .sp-rn{font-size:26pt}
+  body.sp-pm .sp-room .sp-cl span{font-size:10pt}
+  body.sp-pm .sp-room .sp-bb{font-size:10pt;padding:1.5mm 0}
   body.sp-pm .sp-sheet{display:grid;grid-template-columns:repeat(2,95mm);justify-content:center;align-content:start;break-after:page;page-break-after:always}
   body.sp-pm .sp-sheet:last-child{break-after:auto;page-break-after:auto}
   body.sp-pm .sp-cell{width:95mm;height:55mm;padding:1.5mm;border:0.3mm dashed #94a3b8;break-inside:avoid;page-break-inside:avoid}
@@ -273,7 +288,9 @@
     }).join('');
     const minW = Math.min(room.cols, room.benches || 1) * room.per * 74;
     const whoTag = room.who !== 'all' ? `<span class="sp-who ${room.who}">${room.who === 'girl' ? 'ছাত্রী' : 'ছাত্র'}</span>` : '';
-    return `<div class="sp-room">${headHtml(b)}
+    const across = Math.min(room.cols, room.benches || 1) * room.per;
+    const sz = across <= 6 ? 'big' : across <= 10 ? 'mid' : 'sm';
+    return `<div class="sp-room sp-sz-${sz}" data-across="${across}">${headHtml(b)}
       <div class="sp-rn">${esc(room.name)}${whoTag}</div>
       <div class="sp-cl">${chips || '<span>কেউ নেই</span>'}</div>
       <div class="sp-bb">সামনে (বোর্ড)</div>
@@ -418,7 +435,7 @@
         <button id="spSlipBtn" onclick="spPrint('slips')">টেবিল স্লিপ প্রিন্ট করুন (প্রতি আসনে একটি)</button>
         <button id="spPrintBtn" class="secondary" onclick="spPrint('chart')">আসন চার্ট প্রিন্ট / PDF করুন</button>
       </div>
-      <p class="sp-hint" style="margin:8px 2px 0">প্রিন্টের সময় কাগজ A4 লম্বালম্বি (Portrait), স্কেল ১০০% রাখবেন।</p>
+      <p class="sp-hint" style="margin:8px 2px 0">প্রিন্টের সময় Paper size অবশ্যই A4 বাছুন (Letter নয়), স্কেল ১০০% রাখবেন। এক সারিতে অনেক আসন থাকলে চার্ট নিজে থেকেই আড়াআড়ি (Landscape) হবে।</p>
       <label style="margin-top:14px">কার আসন কোথায়? (নাম বা রোল লিখুন)</label>
       <input placeholder="খুঁজুন" oninput="spFind(this.value)">
       <div id="spFindOut" class="sp-find"></div>`;
@@ -523,7 +540,9 @@
     document.body.appendChild(root);
     document.body.classList.add('sp-pm');
     const pg = document.createElement('style');
-    pg.textContent = '@page{size:A4 portrait;margin:8mm}';
+    let wide = false;
+    if (kind !== 'slips') root.querySelectorAll('.sp-room[data-across]').forEach(r => { if (Number(r.getAttribute('data-across')) > 8) wide = true; });
+    pg.textContent = '@page{size:A4 ' + (wide ? 'landscape' : 'portrait') + ';margin:8mm}';
     document.head.appendChild(pg);
     const done = () => {
       document.body.classList.remove('sp-pm');
