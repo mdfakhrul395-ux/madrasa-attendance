@@ -314,7 +314,7 @@
     const s = x.s, c = s.className || '';
     const exam = examText();
     return `<div class="sp-cell"><div class="sp-slip" style="--ac:${accOf(c)};--bg:${colorOf(c)}">
-      <div class="sp-sh">${b.logo ? `<img src="${esc(b.logo)}" alt="">` : ''}<div class="sp-shn"><span class="sp-fit" data-fit="10" style="font-size:17px">${esc(b.name || 'পরীক্ষার আসন')}</span><small>পরীক্ষার আসন</small></div></div>
+      <div class="sp-sh">${b.logo ? `<img src="${esc(b.logo)}" alt="">` : ''}<div class="sp-shn"><span class="sp-fit" data-fit="10" style="font-size:17px">${esc(b.name || 'পরীক্ষার আসন')}</span><span class="sp-fit" data-fit="8" style="font-size:12.5px;font-weight:700;color:#d3f1ea">${esc(exam || 'পরীক্ষার আসন')}</span></div></div>
       <div class="sp-sb">
         <div class="sp-sn"><small>আসন</small><b>${bn(x.seat)}</b></div>
         <div class="sp-si">
@@ -323,7 +323,7 @@
           <div class="sp-sr">${esc(x.room)}</div>
         </div>
       </div>
-      <div class="sp-sf">${exam ? `<span class="sp-fit" data-fit="9" style="font-size:12px;text-align:center">${esc(exam)}</span>` : 'আপনার আসন এটি'}</div>
+      <div class="sp-sf">পরীক্ষার আসন</div>
     </div></div>`;
   }
 
