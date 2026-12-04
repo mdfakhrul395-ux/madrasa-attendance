@@ -146,10 +146,11 @@
 .sp-sn{flex:none;width:78px;height:84px;border-radius:18px;background:var(--bg,#e8f4f1);box-shadow:inset 0 0 0 2.5px var(--ac,#0f766e);display:flex;flex-direction:column;align-items:center;justify-content:center}
 .sp-sn small{font-size:12px;font-weight:800;color:#475569}
 .sp-sn b{font-size:38px;line-height:1.05;font-weight:800;color:#0b5e57}
-.sp-si{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.sp-si{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .sp-sname .sp-fit{font-size:23px;font-weight:800;color:#12233f}
-.sp-sc{font-size:14px;font-weight:700;color:#0f766e}
-.sp-sr{align-self:flex-start;padding:2px 12px;border-radius:99px;background:var(--bg,#e8f4f1);box-shadow:inset 0 0 0 1px var(--ac,#0f766e);font-size:13px;font-weight:800;color:#0b5e57}
+.sp-sc{font-size:14.5px;font-weight:800;color:#0f766e;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sp-sc span{color:#64748b;font-weight:700}
+.sp-sr{align-self:flex-start;margin-top:3px;padding:2px 12px;border-radius:99px;background:var(--bg,#e8f4f1);box-shadow:inset 0 0 0 1px var(--ac,#0f766e);font-size:13px;font-weight:800;color:#0b5e57}
 .sp-sf{flex:none;height:24px;display:flex;align-items:center;justify-content:center;background:var(--bg,#e8f4f1);border-top:1.5px solid var(--ac,#0f766e);font-size:12px;font-weight:800;color:#0b5e57}
 .sp-fit{display:block;width:100%;overflow:hidden;white-space:nowrap}
 .sp-measure{position:absolute;left:-10000px;top:0;width:190mm}
@@ -319,7 +320,7 @@
         <div class="sp-sn"><small>আসন</small><b>${bn(x.seat)}</b></div>
         <div class="sp-si">
           <div class="sp-sname"><span class="sp-fit" data-fit="12" style="font-size:23px">${esc(s.name)}</span></div>
-          <div class="sp-sc">${esc(clsLabel(c))}${s.roll ? ' · রোল ' + esc(bn(s.roll)) : ''}</div>
+          <div class="sp-sc"><span>শ্রেণী:</span> ${esc(c)}</div>${s.roll ? `<div class="sp-sc"><span>রোল:</span> ${esc(bn(s.roll))}</div>` : ''}
           <div class="sp-sr">${esc(x.room)}</div>
         </div>
       </div>
