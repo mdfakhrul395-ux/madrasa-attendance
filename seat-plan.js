@@ -320,7 +320,7 @@
         <div class="sp-sn"><small>আসন</small><b>${bn(x.seat)}</b></div>
         <div class="sp-si">
           <div class="sp-sname"><span class="sp-fit" data-fit="12" style="font-size:23px">${esc(s.name)}</span></div>
-          <div class="sp-sc"><span>শ্রেণী:</span> ${esc(c)}</div>${s.roll ? `<div class="sp-sc"><span>রোল:</span> ${esc(bn(s.roll))}</div>` : ''}
+          <div class="sp-sc"><span>শ্রেণি:</span> ${esc(c)}</div>${s.roll ? `<div class="sp-sc"><span>রোল:</span> ${esc(bn(s.roll))}</div>` : ''}
           <div class="sp-sr">${esc(x.room)}</div>
         </div>
       </div>
