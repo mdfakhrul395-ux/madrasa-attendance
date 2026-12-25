@@ -208,7 +208,7 @@
   }
 
   function tableHtml(rows, subs, names, totals) {
-    const rh = 8.5; // প্রতি পাতায় সর্বোচ্চ ১৫ জন, তাই সারি একটু উঁচু
+    const rh = 8.2; // প্রতি পাতায় সর্বোচ্চ ১৫ জন, তাই সারি একটু উঁচু
     let h = `<table class="t" style="--rh:${rh}mm"><colgroup><col style="width:9mm">${names ? '<col style="width:42mm">' : ''}` +
       subs.map(() => '<col><col><col><col>').join('') +
       (totals ? '<col style="width:11mm"><col style="width:10mm"><col style="width:9mm"><col style="width:11mm">' : '') +
@@ -240,16 +240,16 @@
   #csPrint{color:#1d2b26;font-family:inherit}
   #csPrint .csZoom{transform-origin:top left}
   #csPrint .pg{position:relative;width:297mm;height:210mm;margin:0 0 12px;background:#fff;padding:6mm 8mm;border:2px solid #0b5d3b;outline:1px solid #b8902f;outline-offset:-6px;overflow:hidden;box-sizing:border-box}
-  #csPrint .hd{position:relative;text-align:center;height:27mm}
+  #csPrint .hd{position:relative;text-align:center;height:31mm}
   #csPrint .hd img{position:absolute;left:34mm;top:4mm;width:19mm;height:19mm;object-fit:contain}
   #csPrint .bs{font-size:9px;color:#6b7a73}
-  #csPrint .hd h1{font-size:24px;color:#0b5d3b;line-height:1.25;margin:0;font-weight:800}
-  #csPrint .hd p{font-size:12px;font-weight:600;line-height:1.3;margin:0}
-  #csPrint .pill{display:inline-block;margin-top:2px;padding:1px 36px;border:2px solid #0b5d3b;border-radius:20px;font-weight:800;font-size:20px;line-height:1.35;color:#0b5d3b}
+  #csPrint .hd h1{font-size:31px;color:#0b5d3b;line-height:1.15;margin:0;font-weight:800}
+  #csPrint .hd p{font-size:14px;font-weight:600;line-height:1.3;margin:0}
+  #csPrint .pill{display:inline-block;margin-top:3px;padding:3px 46px;border:3px solid #0b5d3b;border-radius:50%;font-weight:800;font-size:28px;line-height:1.3;color:#0b5d3b}
   #csPrint table.gt{position:absolute;right:0;top:0;border-collapse:collapse;font-size:7px;width:auto;margin:0}
   #csPrint table.gt td,#csPrint table.gt th{border:1px solid #b9c9c1;padding:0 4px;text-align:center;background:#fff;font-weight:500;color:#1d2b26;height:auto;font-size:7px}
   #csPrint table.gt th{background:#0b5d3b;color:#fff}
-  #csPrint .meta{display:flex;justify-content:space-between;font-weight:700;font-size:11.5px;margin:2px 0 3px}
+  #csPrint .meta{display:flex;justify-content:space-between;font-weight:700;font-size:14px;margin:0 0 3px}
   #csPrint table.t{width:100%;border-collapse:collapse;table-layout:fixed;font-size:9.5px;margin:0}
   #csPrint table.t th,#csPrint table.t td{border:1px solid #6c8278;text-align:center;padding:0;height:var(--rh,8.5mm);overflow:hidden;background:#fff;color:#1d2b26;font-size:9.5px;line-height:1.1}
   #csPrint table.t th{background:#e6f1ec;color:#0b5d3b;font-weight:700;padding:1px;height:auto}
