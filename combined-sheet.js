@@ -22,22 +22,14 @@
   let examCache = null;
 
   // ---------- মূল্যায়ন (M) ও সেমিস্টার পরীক্ষা (W) আলাদা করা ----------
-  // marks-split.js বিষয়ের ভেতরে যে বাড়তি সংখ্যার ফিল্ড রাখে, তা থেকে M ও W খোঁজা হয়।
-  // দুটি সংখ্যা মিলে প্রাপ্ত নম্বর হলে তাদেরই ধরা হয়; না পেলে M ফাঁকা, W = প্রাপ্ত নম্বর।
+  // marks-split.js প্রতিটি বিষয়ে eval (মূল্যায়ন), sem (সেমিস্টার পরীক্ষা) ও evalFull রাখে।
+  // মূল্যায়ন না থাকলে (evalFull = 0) M ফাঁকা। পুরনো মার্কশিটে এই ফিল্ড নেই: তখন M ফাঁকা, W = প্রাপ্ত নম্বর।
   function splitMW(s) {
     const obtained = Number(s.obtained) || 0;
-    const keys = Object.keys(s).filter(k => k !== 'name' && k !== 'full' && k !== 'obtained' &&
-      s[k] !== '' && s[k] !== null && typeof s[k] !== 'boolean' && !isNaN(Number(s[k])));
-    let mk = null, wk = null;
-    const mRe = /eval|mul|assess|cont|ca$|^m$/i, wRe = /sem|exam|writ|^w$|final/i;
-    keys.forEach(k => { if (!mk && mRe.test(k)) mk = k; else if (!wk && wRe.test(k)) wk = k; });
-    if (!mk || !wk) {
-      if (keys.length === 2) { mk = keys[0]; wk = keys[1]; }
+    const isNum = v => typeof v === 'number' && !isNaN(v);
+    if (isNum(s.sem)) {
+      return { m: isNum(s.eval) ? s.eval : null, w: s.sem };
     }
-    if (mk && wk && Math.abs(Number(s[mk]) + Number(s[wk]) - obtained) < 0.001) {
-      return { m: Number(s[mk]), w: Number(s[wk]) };
-    }
-    if (wk && !mk && Math.abs(Number(s[wk]) - obtained) < 0.001) return { m: null, w: obtained };
     return { m: null, w: obtained };
   }
 
