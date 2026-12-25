@@ -245,7 +245,7 @@
   #csPrint .bs{font-size:9px;color:#6b7a73}
   #csPrint .hd h1{font-size:24px;color:#0b5d3b;line-height:1.25;margin:0;font-weight:800}
   #csPrint .hd p{font-size:12px;font-weight:600;line-height:1.3;margin:0}
-  #csPrint .pill{display:inline-block;margin-top:2px;padding:1px 26px;border:2px solid #0b5d3b;border-radius:20px;font-weight:800;font-size:14px;color:#0b5d3b}
+  #csPrint .pill{display:inline-block;margin-top:2px;padding:1px 36px;border:2px solid #0b5d3b;border-radius:20px;font-weight:800;font-size:20px;line-height:1.35;color:#0b5d3b}
   #csPrint table.gt{position:absolute;right:0;top:0;border-collapse:collapse;font-size:7px;width:auto;margin:0}
   #csPrint table.gt td,#csPrint table.gt th{border:1px solid #b9c9c1;padding:0 4px;text-align:center;background:#fff;font-weight:500;color:#1d2b26;height:auto;font-size:7px}
   #csPrint table.gt th{background:#0b5d3b;color:#fff}
@@ -255,7 +255,7 @@
   #csPrint table.t th{background:#e6f1ec;color:#0b5d3b;font-weight:700;padding:1px;height:auto}
   #csPrint table.t th.sb{height:17mm;padding:1mm 2px;vertical-align:middle;background:linear-gradient(180deg,#12784d,#08462c);color:#fff;font-size:12.5px;font-weight:800;line-height:1.3;overflow-wrap:anywhere;border-left:2px solid #fff;border-right:2px solid #fff;border-bottom:3px solid #d4a93c}
   #csPrint table.t th.sb small{display:inline-block;margin-top:2px;padding:0 6px;border-radius:8px;background:#fff;color:#0b5d3b;font-size:9px;font-weight:700}
-  #csPrint table.t th.l{background:#f4f8f6;font-size:8.5px}
+  #csPrint table.t th.l{position:static!important;height:6.5mm;line-height:6mm;vertical-align:middle;background:#f4f8f6;font-size:10px}
   #csPrint table.t td.nm{text-align:left;padding-left:4px;font-weight:600;font-size:10px;white-space:nowrap}
   #csPrint table.t td.rl{font-weight:700;background:#f4f8f6}
   #csPrint table.t tbody tr:nth-child(even) td{background:#f7faf8}
