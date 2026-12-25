@@ -1,11 +1,11 @@
-/* ShikkhaOS — সম্মিলিত মার্কসীট (সকল শিক্ষার্থীর সকল বিষয় একসাথে, A4 landscape)
+/* ShikkhaOS — সম্মিলিত মার্কশিট (সকল শিক্ষার্থীর সকল বিষয় একসাথে, A4 landscape)
  *
  * index.html এ seat-plan.js এর পরে এবং class-order.js এর আগে লোড করুন:
  *   <script defer src="combined-sheet.js"></script>
  * app.js / dashboard.js / firestore.rules বদলাতে হয় না (নতুন কোনো কালেকশন নেই)।
  *
  * কীভাবে কাজ করে:
- *  - রেজাল্ট ট্যাবের ওপরে "সম্মিলিত মার্কসীট" কার্ড আসে (শুধু শিক্ষকের জন্য)
+ *  - রেজাল্ট ট্যাবের ওপরে "সম্মিলিত মার্কশিট" কার্ড আসে (শুধু শিক্ষকের জন্য)
  *  - শ্রেণি + পরীক্ষা বাছলে ওই পরীক্ষার সংরক্ষিত মার্কশিট থেকে সব ঘর নিজে ভরে যায়
  *  - M = মূল্যায়ন, W = সেমিস্টার পরীক্ষা, T = মোট, G = গ্রেড
  *  - সর্বমোট, জিপিএ, গ্রেড অ্যাপের বর্তমান নিয়মেই; অবস্থান: জিপিএ → মোট নম্বর → রোল (ফেল করলে অবস্থান নেই)
@@ -47,7 +47,7 @@
         if (app && !el('csEntryCard')) {
           app.insertAdjacentHTML('afterbegin',
             '<div class="card" id="csEntryCard" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">' +
-            '<div><b>📋 সম্মিলিত মার্কসীট</b><div class="muted" style="font-size:12px;">পুরো শ্রেণির সবার সব বিষয় একসাথে, প্রিন্টের জন্য</div></div>' +
+            '<div><b>📋 সম্মিলিত মার্কশিট</b><div class="muted" style="font-size:12px;">পুরো শ্রেণির সবার সব বিষয় একসাথে, প্রিন্টের জন্য</div></div>' +
             '<button class="small" onclick="csOpen()">খুলুন</button></div>');
         }
       }
@@ -63,7 +63,7 @@
     const branch = (appSettings && appSettings.branch) || localStorage.getItem('csBranch') || '';
     setScreen(`
       <div class="card">
-        <h2>সম্মিলিত মার্কসীট</h2>
+        <h2>সম্মিলিত মার্কশিট</h2>
         <label>শ্রেণি</label>
         <select id="csClass">${classes.map(c => `<option value="${esc(c)}"${c === savedCls ? ' selected' : ''}>${esc(c)}</option>`).join('') || '<option value="">কোনো শ্রেণি নেই</option>'}</select>
         <label>পরীক্ষা</label>
@@ -73,7 +73,7 @@
         <label>মাদ্রাসার ঠিকানা (নামের নিচে ছাপা হবে)</label>
         <input id="csAddr" value="${esc(getAddress())}" placeholder="গ্রাম, ডাকঘর, উপজেলা, জেলা">
         <p id="csErr" class="muted" style="color:#dc2626;"></p>
-        <button id="csGo" onclick="csBuild()">সম্মিলিত মার্কসীট তৈরি করুন</button>
+        <button id="csGo" onclick="csBuild()">সম্মিলিত মার্কশিট তৈরি করুন</button>
         <button class="secondary" onclick="renderResultsScreen(true)" style="margin-top:8px;">ফিরে যান</button>
         <button class="small secondary" onclick="csReloadExams()" style="margin-top:8px;">🔄 পরীক্ষার তালিকা নতুন করে লোড করুন</button>
       </div>`);
@@ -114,7 +114,7 @@
       .catch(e => {
         const s = el('csExam');
         if (s) s.innerHTML = '<option value="">লোড ব্যর্থ</option>';
-        if (typeof showDiagBanner === 'function') showDiagBanner('সম্মিলিত মার্কসীট: পরীক্ষার তালিকা লোড ব্যর্থ: ' + e.message);
+        if (typeof showDiagBanner === 'function') showDiagBanner('সম্মিলিত মার্কশিট: পরীক্ষার তালিকা লোড ব্যর্থ: ' + e.message);
       });
   }
 
@@ -147,9 +147,9 @@
         show(cls, examName, year, branch, byStu);
       })
       .catch(e => {
-        if (btn) { btn.disabled = false; btn.textContent = 'সম্মিলিত মার্কসীট তৈরি করুন'; }
+        if (btn) { btn.disabled = false; btn.textContent = 'সম্মিলিত মার্কশিট তৈরি করুন'; }
         if (err) err.textContent = 'লোড ব্যর্থ: ' + e.message;
-        if (typeof showDiagBanner === 'function') showDiagBanner('সম্মিলিত মার্কসীট লোড ব্যর্থ: ' + e.message);
+        if (typeof showDiagBanner === 'function') showDiagBanner('সম্মিলিত মার্কশিট লোড ব্যর্থ: ' + e.message);
       });
   };
 
@@ -203,7 +203,7 @@
     return `<div class="hd">${logo ? `<img src="${esc(logo)}" alt="">` : ''}
       <div class="bs">বিসমিল্লাহির রাহমানির রাহীম</div>
       <h1>${esc(name)}</h1>${addr ? `<p>${esc(addr)}</p>` : ''}
-      <span class="pill">মার্কসীট</span>${GT}</div>
+      <span class="pill">মার্কশিট</span>${GT}</div>
       <div class="meta"><span>শ্রেণি : ${esc(ctx.cls)}</span><span>${ctx.branch ? 'শাখা : ' + esc(ctx.branch) : ''}</span><span>${esc(title)}</span></div>`;
   }
 
@@ -301,7 +301,7 @@
     const missing = data.rows.filter(x => !x.r).length;
     setScreen(`<style id="csStyle">${CSS}</style>
       <div id="csBar" class="card no-print">
-        <h2 style="margin-bottom:4px;">সম্মিলিত মার্কসীট প্রস্তুত</h2>
+        <h2 style="margin-bottom:4px;">সম্মিলিত মার্কশিট প্রস্তুত</h2>
         <p class="muted" style="margin:0 0 8px;">${esc(cls)} • ${esc(examName)} • ${toBanglaNumeral(data.rows.length)} জন শিক্ষার্থী • ${toBanglaNumeral(data.subjects.length)}টি বিষয়${missing ? ' • <span style="color:#b45309;">' + toBanglaNumeral(missing) + ' জনের মার্কশিট নেই (ফাঁকা)</span>' : ''}</p>
         <button onclick="window.print()">🖨️ প্রিন্ট করুন</button>
         <button class="secondary" onclick="csOpen()" style="margin-top:8px;">ফিরে যান</button>
