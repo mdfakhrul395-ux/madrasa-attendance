@@ -181,6 +181,11 @@
       }
       return row;
     });
+    // যে বিষয়ে কারও মূল্যায়ন (M) নম্বর নেই, সেই বিষয়ের M কলাম ফাঁকা থাকবে (০ দেখাবে না)
+    subjects.forEach(sub => {
+      const any = rows.some(x => x.cells[sub.name] && Number(x.cells[sub.name].m) > 0);
+      if (!any) rows.forEach(x => { if (x.cells[sub.name]) x.cells[sub.name].m = null; });
+    });
     // অবস্থান: জিপিএ → মোট নম্বর → রোল (অ্যাপের মেধাক্রমের নিয়ম), ফেল করলে অবস্থান নেই
     const pass = rows.filter(x => x.r && !x.failed).sort((a, b) =>
       (b.gpa - a.gpa) || (b.total - a.total) || meritRollCompare(a.st.roll, b.st.roll));
@@ -206,7 +211,7 @@
   }
 
   function tableHtml(rows, subs, names, totals) {
-    const rh = rows.length <= 16 ? 7 : (rows.length <= 20 ? 6.2 : 5.4);
+    const rh = 8.5; // প্রতি পাতায় সর্বোচ্চ ১৫ জন, তাই সারি একটু উঁচু
     let h = `<table class="t" style="--rh:${rh}mm"><colgroup><col style="width:9mm">${names ? '<col style="width:42mm">' : ''}` +
       subs.map(() => '<col><col><col><col>').join('') +
       (totals ? '<col style="width:11mm"><col style="width:10mm"><col style="width:9mm"><col style="width:11mm">' : '') +
@@ -249,7 +254,7 @@
   #csPrint table.gt th{background:#0b5d3b;color:#fff}
   #csPrint .meta{display:flex;justify-content:space-between;font-weight:700;font-size:11.5px;margin:2px 0 3px}
   #csPrint table.t{width:100%;border-collapse:collapse;table-layout:fixed;font-size:9.5px;margin:0}
-  #csPrint table.t th,#csPrint table.t td{border:1px solid #6c8278;text-align:center;padding:0;height:var(--rh,7mm);overflow:hidden;background:#fff;color:#1d2b26;font-size:9.5px;line-height:1.1}
+  #csPrint table.t th,#csPrint table.t td{border:1px solid #6c8278;text-align:center;padding:0;height:var(--rh,8.5mm);overflow:hidden;background:#fff;color:#1d2b26;font-size:9.5px;line-height:1.1}
   #csPrint table.t th{background:#e6f1ec;color:#0b5d3b;font-weight:700;padding:1px;height:auto}
   #csPrint table.t th.sb{background:#0b5d3b;color:#fff;font-size:9px}
   #csPrint table.t th.sb small{display:block;font-weight:500;color:#e9d79a}
@@ -285,8 +290,8 @@
 
     // বিষয় ভাগ: ১ম পাতায় নামসহ ৯টি, পরের পাতায় ১০টি করে; ≤৯টি হলে সর্বমোটসহ এক পাতাতেই
     const subChunks = data.subjects.length <= 9 ? [data.subjects] : chunk(data.subjects, 9, 10);
-    // শিক্ষার্থী ভাগ: প্রতি পাতায় সর্বোচ্চ ২৪ জন
-    const rowChunks = chunk(data.rows, 24, 24);
+    // শিক্ষার্থী ভাগ: প্রতি পাতায় সর্বোচ্চ ১৫ জন
+    const rowChunks = chunk(data.rows, 15, 15);
 
     let pages = '';
     rowChunks.forEach(rc => {
