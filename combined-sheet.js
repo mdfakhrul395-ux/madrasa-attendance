@@ -239,7 +239,7 @@
   @page{size:A4 landscape;margin:0}
   #csPrint{color:#1d2b26;font-family:inherit}
   #csPrint .csZoom{transform-origin:top left}
-  #csPrint .pg{position:relative;width:297mm;height:210mm;margin:0 0 12px;background:#fff;padding:6mm 8mm;border:2px solid #0b5d3b;outline:1px solid #b8902f;outline-offset:-6px;overflow:hidden;box-sizing:border-box}
+  #csPrint .pg{position:relative;width:297mm;height:202mm;margin:0 0 12px;background:#fff;padding:6mm 8mm;border:2px solid #0b5d3b;outline:1px solid #b8902f;outline-offset:-6px;overflow:hidden;box-sizing:border-box}
   #csPrint .hd{position:relative;text-align:center;height:31mm}
   #csPrint .hd img{position:absolute;left:34mm;top:4mm;width:19mm;height:19mm;object-fit:contain}
   #csPrint .bs{font-size:9px;color:#6b7a73}
@@ -263,12 +263,12 @@
   #csPrint table.t td.gg{font-weight:700;font-size:9px}
   #csPrint table.t td.bd{border-left:2px solid #0b5d3b}
   #csPrint .F{color:#c0261c!important}
-  #csPrint .sg{position:absolute;right:10mm;bottom:5mm;font-size:9.5px;border-top:1px solid #1d2b26;padding-top:2px}
+  #csPrint .sg{position:absolute;right:10mm;bottom:3mm;font-size:9.5px;border-top:1px solid #1d2b26;padding-top:2px}
   @media print{
     html,body{background:#fff!important;margin:0!important;padding:0!important}
     #bottomNav,#topBar,header,.no-print,#csBar{display:none!important}
     #csPrint .csZoom{zoom:1!important;transform:none!important;width:auto!important;height:auto!important}
-    #csPrint .pg{margin:0;page-break-after:always;break-after:page}
+    #csPrint .pg{zoom:.84;margin:0 auto;page-break-after:always;break-after:page;page-break-inside:avoid;break-inside:avoid}
     #csPrint .pg:last-child{page-break-after:auto;break-after:auto}
     *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   }`;
