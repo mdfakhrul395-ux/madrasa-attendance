@@ -20,6 +20,8 @@
 
   const el = id => document.getElementById(id);
   let examCache = null;
+  const addrKey = () => 'csAddress_' + madrasaId;
+  const getAddress = () => localStorage.getItem(addrKey()) || (appSettings && appSettings.address) || '';
 
   // ---------- মূল্যায়ন (M) ও সেমিস্টার পরীক্ষা (W) আলাদা করা ----------
   // marks-split.js প্রতিটি বিষয়ে eval (মূল্যায়ন), sem (সেমিস্টার পরীক্ষা) ও evalFull রাখে।
@@ -68,6 +70,8 @@
         <select id="csExam"><option value="">লোড হচ্ছে...</option></select>
         <label>শাখা (ঐচ্ছিক, যেমন: দাখিল)</label>
         <input id="csBranch" value="${esc(branch)}" placeholder="শাখার নাম">
+        <label>মাদ্রাসার ঠিকানা (নামের নিচে ছাপা হবে)</label>
+        <input id="csAddr" value="${esc(getAddress())}" placeholder="গ্রাম, ডাকঘর, উপজেলা, জেলা">
         <p id="csErr" class="muted" style="color:#dc2626;"></p>
         <button id="csGo" onclick="csBuild()">সম্মিলিত মার্কসীট তৈরি করুন</button>
         <button class="secondary" onclick="renderResultsScreen(true)" style="margin-top:8px;">ফিরে যান</button>
@@ -128,6 +132,7 @@
     localStorage.setItem('csClass', cls);
     localStorage.setItem('csExam', ev);
     localStorage.setItem('csBranch', branch);
+    if (el('csAddr')) localStorage.setItem(addrKey(), el('csAddr').value.trim());
 
     const btn = el('csGo');
     if (btn) { btn.disabled = true; btn.textContent = 'লোড হচ্ছে...'; }
@@ -193,7 +198,7 @@
   function headHtml(ctx) {
     const logo = safeDataUrl(appSettings && appSettings.logoDataUrl);
     const name = (appSettings && appSettings.madrasaName) || 'শিক্ষা প্রতিষ্ঠান';
-    const addr = [(appSettings && appSettings.address) || '', (appSettings && appSettings.phone) || ''].filter(Boolean).join(' । ');
+    const addr = [getAddress(), (appSettings && appSettings.phone) || ''].filter(Boolean).join(' । ');
     const title = ctx.examName + (ctx.year ? '- ' + toBanglaNumeral(ctx.year) + ' খ্রি.' : '');
     return `<div class="hd">${logo ? `<img src="${esc(logo)}" alt="">` : ''}
       <div class="bs">বিসমিল্লাহির রাহমানির রাহীম</div>
@@ -208,7 +213,7 @@
       subs.map(() => '<col><col><col><col>').join('') +
       (totals ? '<col style="width:11mm"><col style="width:10mm"><col style="width:9mm"><col style="width:11mm">' : '') +
       `</colgroup><thead><tr><th rowspan="2">রোল<br>নং</th>${names ? '<th rowspan="2" style="font-size:11px">শিক্ষার্থীর নাম</th>' : ''}`;
-    subs.forEach(s => { h += `<th class="sb" colspan="4">${esc(s.name)}<small>${esc(toBanglaNumeral(s.full))}</small></th>`; });
+    subs.forEach(s => { h += `<th class="sb" colspan="4">${esc(s.name)}<br><small>${esc(toBanglaNumeral(s.full))}</small></th>`; });
     if (totals) h += '<th rowspan="2">সর্ব-<br>মোট</th><th rowspan="2">জিপিএ</th><th rowspan="2">গ্রেড</th><th rowspan="2">অবস্থান</th>';
     h += '</tr><tr>' + subs.map(() => '<th class="l">M</th><th class="l">W</th><th class="l">T</th><th class="l">G</th>').join('') + '</tr></thead><tbody>';
     rows.forEach(x => {
@@ -239,7 +244,7 @@
   #csPrint .hd img{position:absolute;left:34mm;top:4mm;width:19mm;height:19mm;object-fit:contain}
   #csPrint .bs{font-size:9px;color:#6b7a73}
   #csPrint .hd h1{font-size:24px;color:#0b5d3b;line-height:1.25;margin:0;font-weight:800}
-  #csPrint .hd p{font-size:10.5px;margin:0}
+  #csPrint .hd p{font-size:12px;font-weight:600;line-height:1.3;margin:0}
   #csPrint .pill{display:inline-block;margin-top:2px;padding:1px 26px;border:2px solid #0b5d3b;border-radius:20px;font-weight:800;font-size:14px;color:#0b5d3b}
   #csPrint table.gt{position:absolute;right:0;top:0;border-collapse:collapse;font-size:7px;width:auto;margin:0}
   #csPrint table.gt td,#csPrint table.gt th{border:1px solid #b9c9c1;padding:0 4px;text-align:center;background:#fff;font-weight:500;color:#1d2b26;height:auto;font-size:7px}
@@ -248,8 +253,8 @@
   #csPrint table.t{width:100%;border-collapse:collapse;table-layout:fixed;font-size:9.5px;margin:0}
   #csPrint table.t th,#csPrint table.t td{border:1px solid #6c8278;text-align:center;padding:0;height:var(--rh,8.5mm);overflow:hidden;background:#fff;color:#1d2b26;font-size:9.5px;line-height:1.1}
   #csPrint table.t th{background:#e6f1ec;color:#0b5d3b;font-weight:700;padding:1px;height:auto}
-  #csPrint table.t th.sb{background:#0b5d3b;color:#fff;font-size:9px}
-  #csPrint table.t th.sb small{display:block;font-weight:500;color:#e9d79a}
+  #csPrint table.t th.sb{height:17mm;padding:1mm 2px;vertical-align:middle;background:linear-gradient(180deg,#12784d,#08462c);color:#fff;font-size:12.5px;font-weight:800;line-height:1.3;overflow-wrap:anywhere;border-left:2px solid #fff;border-right:2px solid #fff;border-bottom:3px solid #d4a93c}
+  #csPrint table.t th.sb small{display:inline-block;margin-top:2px;padding:0 6px;border-radius:8px;background:#fff;color:#0b5d3b;font-size:9px;font-weight:700}
   #csPrint table.t th.l{background:#f4f8f6;font-size:8.5px}
   #csPrint table.t td.nm{text-align:left;padding-left:4px;font-weight:600;font-size:10px;white-space:nowrap}
   #csPrint table.t td.rl{font-weight:700;background:#f4f8f6}
