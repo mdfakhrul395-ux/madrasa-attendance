@@ -7,7 +7,8 @@
   window.__csRowsInstalled = true;
 
   var ROWS = 15;                  // প্রতি পাতায় রো-এর ঘর (রো বড়/ছোট করতে এটি কমান/বাড়ান)
-  var TOP = '10mm', BOTTOM = '10mm'; // উপর ও নিচের মার্জিন
+  var TOP = '6mm', BOTTOM = '8mm'; // বর্ডারের ভেতরের ফাঁকা
+  var EDGE = '6mm';               // কাগজের কিনারা থেকে বর্ডারের দূরত্ব
   var current = null;
 
   function clean() {
@@ -44,7 +45,13 @@
 
     var st = document.createElement('style');
     st.id = 'csRowsStyle';
+    var portrait = false;
+    try { portrait = localStorage.getItem('csFitDir') === 'portrait'; } catch (e) { /* ignore */ }
+    var inset = portrait ? '' : '#csPrint .pgw .pg{left:' + EDGE + '!important;top:' + EDGE + '!important;' +
+      'width:calc(100% - ' + EDGE + ' - ' + EDGE + ')!important;height:calc(100% - ' + EDGE + ' - ' + EDGE + ')!important}';
     st.textContent = '@media print{' +
+      '#csPrint .pgw .pg{zoom:1!important}' + // combined-sheet.js-এর zoom:.84 বাতিল, নইলে পাতা ছোট হয়
+      inset +
       '#csPrint .pgw .pg{padding-top:' + TOP + '!important;padding-bottom:' + BOTTOM + '!important}' +
       '#csPrint tr.csFill, #csPrint tr.csFill>*{visibility:hidden!important;background:transparent!important;border-left:none!important;border-right:none!important;border-bottom:none!important;box-shadow:none!important}' +
       '}';
