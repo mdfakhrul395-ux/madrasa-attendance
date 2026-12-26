@@ -1,11 +1,12 @@
-/* ShikkhaOS — সম্মিলিত মার্কশিট: অ্যাপ থেকেই প্রিন্ট, কাগজের সাইজ অনুযায়ী পুরো পাতা জুড়ে (v5)
+/* ShikkhaOS — সম্মিলিত মার্কশিট: অ্যাপ থেকেই প্রিন্ট (আগের মতো), পাতা ঠিকভাবে ভরে (v7)
  *
  * combined-sheet.js এর পরে লোড হবে (index.html: <script defer src="combined-sheet-fit.js"></script>)।
  * combined-sheet.js নিজে বদলাতে হয় না।
  *
- *  - নতুন বাটন "📐 পাতা ভরে প্রিন্ট করুন": চাপলেই শুধু ওই মুহূর্তে মাপ-ঠিক-করা স্টাইল বসে, তারপর অ্যাপ থেকেই প্রিন্ট ডায়ালগ খোলে
- *  - প্রিন্ট শেষে (বা বাতিল করলে) পাতা আগের অবস্থায় ফিরে যায়
- *  - আগের "সাধারণ প্রিন্ট" বাটন অপরিবর্তিত থাকে, কোনো সমস্যা হলে সেটি দিয়ে আগের মতো প্রিন্ট করা যায়
+ *  - আগের মতোই "🖨️ প্রিন্ট করুন" বাটন, অ্যাপের ভেতর থেকেই প্রিন্ট ডায়ালগ খোলে (নতুন ট্যাব/ফ্রেম নয়)
+ *  - প্রিন্টের মুহূর্তে মার্কশিটের চারপাশের সব উপাদান লুকানো হয় ও ঘরের মার্জিন/প্রস্থ সরানো হয়,
+ *    যাতে ফোনের প্রিন্ট লেখাকে ছোট না করে; মার্কশিট নির্বাচিত কাগজের পুরো জায়গা ভরে
+ *  - প্রিন্ট শেষে (বা বাতিলে) সবকিছু আগের অবস্থায় ফিরে যায়
  */
 (function () {
   'use strict';
@@ -18,13 +19,14 @@
   function pref() {
     var p = null, d = null;
     try { p = localStorage.getItem('csFitPaper'); d = localStorage.getItem('csFitDir'); } catch (e) { /* ignore */ }
-    return { paper: PAPERS[p] ? p : 'legal', dir: d === 'landscape' ? 'landscape' : 'portrait' };
+    return { paper: PAPERS[p] ? p : 'legal', dir: d === 'portrait' ? 'portrait' : 'landscape' };
   }
 
   function fitCss(p) {
     var r = PAPERS[p.paper][1];
     var s = '@page{size:auto;margin:0}' +
       '@media print{' +
+      '  .csFitHide{display:none!important}' +
       '  .csFitAnc{width:100%!important;max-width:none!important;min-width:0!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;position:static!important;transform:none!important;overflow:visible!important;height:auto!important;display:block!important;float:none!important;zoom:1!important;background:#fff!important}' +
       '  html,body{margin:0!important;padding:0!important;height:auto!important;background:#fff!important}' +
       '  #csPrint .csZoom{zoom:1!important;transform:none!important}' +
@@ -65,15 +67,30 @@
     }
   }
 
-  function markAnc(on) {
+  // মার্কশিট থেকে উপরের দিকে গিয়ে প্রতি স্তরের অন্য সব উপাদান লুকানো, আর ঘরগুলোর মাপের বাধা সরানো
+  function markPath(on) {
+    if (!on) {
+      var all = document.querySelectorAll('.csFitHide,.csFitAnc');
+      for (var i = 0; i < all.length; i++) { all[i].classList.remove('csFitHide'); all[i].classList.remove('csFitAnc'); }
+      return;
+    }
     var root = document.getElementById('csPrint');
-    var n = root ? root.parentElement : null;
-    while (n) { if (on) n.classList.add('csFitAnc'); else n.classList.remove('csFitAnc'); n = n.parentElement; }
-    if (!on) { var a = document.querySelectorAll('.csFitAnc'); for (var i = 0; i < a.length; i++) a[i].classList.remove('csFitAnc'); }
+    var n = root;
+    while (n && n !== document.documentElement) {
+      var p = n.parentElement;
+      if (!p) break;
+      var kids = p.children;
+      for (var k = 0; k < kids.length; k++) {
+        var c = kids[k], tag = c.tagName;
+        if (c !== n && tag !== 'STYLE' && tag !== 'SCRIPT' && tag !== 'LINK') c.classList.add('csFitHide');
+      }
+      if (p !== document.documentElement) p.classList.add('csFitAnc');
+      n = p;
+    }
   }
 
   function unwrap() {
-    markAnc(false);
+    markPath(false);
     var st = document.getElementById('csFitStyle');
     if (st) st.remove();
     var root = document.getElementById('csPrint');
@@ -95,18 +112,24 @@
   function fitPrint() {
     var root = document.getElementById('csPrint');
     if (!root) { window.print(); return; }
-    unwrap();
-    wrap(root);
-    markAnc(true);
-    var st = document.createElement('style');
-    st.id = 'csFitStyle';
-    st.textContent = fitCss(pref());
-    document.head.appendChild(st);
-    window.addEventListener('afterprint', function () { setTimeout(unwrap, 300); }, { once: true });
-    setTimeout(function () { window.print(); }, 150);
+    try {
+      unwrap();
+      wrap(root);
+      markPath(true);
+      var st = document.createElement('style');
+      st.id = 'csFitStyle';
+      st.textContent = fitCss(pref());
+      document.head.appendChild(st);
+      window.addEventListener('afterprint', function () { setTimeout(unwrap, 300); }, { once: true });
+      setTimeout(function () { window.print(); }, 200);
+    } catch (e) {
+      console.error('[combined-sheet-fit]', e);
+      try { unwrap(); } catch (e2) { /* ignore */ }
+      window.print();
+    }
   }
 
-  // ---- বাছাই ও বাটন ----
+  // ---- বাছাই ও প্রিন্ট বাটন ----
   function setup() {
     var bar = document.getElementById('csBar');
     if (!bar || document.getElementById('csFitCtl')) return;
@@ -119,21 +142,14 @@
       '<label style="font-size:13px;">প্রিন্টের কাগজ (প্রিন্ট ডায়ালগেও একই কাগজ বাছুন)</label>' +
       '<select id="csFitPaper">' + Object.keys(PAPERS).map(function (k) { return '<option value="' + k + '"' + (k === p.paper ? ' selected' : '') + '>' + PAPERS[k][0] + '</option>'; }).join('') + '</select>' +
       '<label style="font-size:13px;">পাতার দিক (ডায়ালগের Orientation-এর সাথে মিলিয়ে)</label>' +
-      '<select id="csFitDir"><option value="portrait"' + (p.dir === 'portrait' ? ' selected' : '') + '>লম্বা (Portrait) — মার্কশিট নিজে ঘুরে পাতা ভরবে</option>' +
-      '<option value="landscape"' + (p.dir === 'landscape' ? ' selected' : '') + '>আড়াআড়ি (Landscape)</option></select>';
-    var btn = document.createElement('button');
-    btn.id = 'csFitBtn';
-    btn.textContent = '📐 পাতা ভরে প্রিন্ট করুন';
-    btn.onclick = fitPrint;
-
+      '<select id="csFitDir"><option value="landscape"' + (p.dir === 'landscape' ? ' selected' : '') + '>আড়াআড়ি (Landscape)</option>' +
+      '<option value="portrait"' + (p.dir === 'portrait' ? ' selected' : '') + '>লম্বা (Portrait) — মার্কশিট নিজে ঘুরে পাতা ভরবে</option></select>';
     var first = bar.querySelector('button');
     bar.insertBefore(ctl, first);
-    bar.insertBefore(btn, first);
-    // আগের প্রিন্ট বাটনটি দ্বিতীয় বাটন হিসেবে থাকবে (নাম বদলে "সাধারণ")
+    // আগের "প্রিন্ট করুন" বাটনটিই থাকবে, শুধু এখন এটি পাতা-ভরানো প্রিন্ট চালায়
     if (first && first.textContent.indexOf('প্রিন্ট') > -1) {
-      first.className = 'secondary';
-      first.style.marginTop = '8px';
-      first.textContent = '🖨️ সাধারণ প্রিন্ট (আগের মতো)';
+      first.removeAttribute('onclick');
+      first.onclick = fitPrint;
     }
     ctl.addEventListener('change', function () {
       try {
