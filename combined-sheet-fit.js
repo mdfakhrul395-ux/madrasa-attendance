@@ -1,4 +1,4 @@
-/* ShikkhaOS — সম্মিলিত মার্কশিট: অ্যাপ থেকেই প্রিন্ট, কাগজের সাইজ অনুযায়ী পুরো পাতা জুড়ে (v4)
+/* ShikkhaOS — সম্মিলিত মার্কশিট: অ্যাপ থেকেই প্রিন্ট, কাগজের সাইজ অনুযায়ী পুরো পাতা জুড়ে (v5)
  *
  * combined-sheet.js এর পরে লোড হবে (index.html: <script defer src="combined-sheet-fit.js"></script>)।
  * combined-sheet.js নিজে বদলাতে হয় না।
@@ -25,6 +25,7 @@
     var r = PAPERS[p.paper][1];
     var s = '@page{size:auto;margin:0}' +
       '@media print{' +
+      '  .csFitAnc{width:100%!important;max-width:none!important;min-width:0!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;position:static!important;transform:none!important;overflow:visible!important;height:auto!important;display:block!important;float:none!important;zoom:1!important;background:#fff!important}' +
       '  html,body{margin:0!important;padding:0!important;height:auto!important;background:#fff!important}' +
       '  #csPrint .csZoom{zoom:1!important;transform:none!important}' +
       '  #csPrint .pgw{position:relative;width:100%;height:0;overflow:hidden;box-sizing:content-box;break-after:page;page-break-after:always}' +
@@ -64,7 +65,15 @@
     }
   }
 
+  function markAnc(on) {
+    var root = document.getElementById('csPrint');
+    var n = root ? root.parentElement : null;
+    while (n) { if (on) n.classList.add('csFitAnc'); else n.classList.remove('csFitAnc'); n = n.parentElement; }
+    if (!on) { var a = document.querySelectorAll('.csFitAnc'); for (var i = 0; i < a.length; i++) a[i].classList.remove('csFitAnc'); }
+  }
+
   function unwrap() {
+    markAnc(false);
     var st = document.getElementById('csFitStyle');
     if (st) st.remove();
     var root = document.getElementById('csPrint');
@@ -88,6 +97,7 @@
     if (!root) { window.print(); return; }
     unwrap();
     wrap(root);
+    markAnc(true);
     var st = document.createElement('style');
     st.id = 'csFitStyle';
     st.textContent = fitCss(pref());
