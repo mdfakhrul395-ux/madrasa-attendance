@@ -620,7 +620,31 @@ service cloud.firestore {
       allow delete: if isRequesterAdmin() && resource.data.madrasaId == myMadrasaId();
     }
 
-    match /_ping/{doc} {
+    // ================= শ্রেণির বিষয়-তালিকা (marks-template.js) =================
+    match /subject_templates/{tplId} {
+      allow get: if isTeacherAuth() &&
+        (resource == null || resource.data.madrasaId == myMadrasaId());
+      allow list: if false;
+      allow create: if isTeacherAuth() &&
+        request.resource.data.keys().hasOnly(['madrasaId', 'className', 'subjects', 'updatedAt']) &&
+        request.resource.data.madrasaId == myMadrasaId() &&
+        tplId.matches(request.resource.data.madrasaId + '_.*') &&
+        request.resource.data.className is string && request.resource.data.className.size() <= 60 &&
+        request.resource.data.subjects is list &&
+        request.resource.data.subjects.size() > 0 && request.resource.data.subjects.size() <= 40 &&
+        request.resource.data.updatedAt is number;
+      allow update: if isTeacherAuth() &&
+        resource.data.madrasaId == myMadrasaId() &&
+        request.resource.data.keys().hasOnly(['madrasaId', 'className', 'subjects', 'updatedAt']) &&
+        request.resource.data.madrasaId == resource.data.madrasaId &&
+        request.resource.data.className is string && request.resource.data.className.size() <= 60 &&
+        request.resource.data.subjects is list &&
+        request.resource.data.subjects.size() > 0 && request.resource.data.subjects.size() <= 40 &&
+        request.resource.data.updatedAt is number;
+      allow delete: if isTeacherAuth() && resource.data.madrasaId == myMadrasaId();
+    }    
+    
+     match /_ping/{doc} {
       allow read: if true;
       allow write: if false;
     }
