@@ -1,4 +1,4 @@
-/* ShikkhaOS — সম্মিলিত মার্কশিট: অ্যাপ থেকেই প্রিন্ট (আগের মতো), পাতা ঠিকভাবে ভরে (v7)
+/* ShikkhaOS — সম্মিলিত মার্কশিট: অ্যাপ থেকেই প্রিন্ট (আগের মতো), পাতা ঠিকভাবে ভরে (v8)
  *
  * combined-sheet.js এর পরে লোড হবে (index.html: <script defer src="combined-sheet-fit.js"></script>)।
  * combined-sheet.js নিজে বদলাতে হয় না।
@@ -14,6 +14,7 @@
   window.__csFitInstalled = true;
 
   var PAPERS = { legal: ['Legal (৮.৫ × ১৪ ইঞ্চি)', 14 / 8.5], a4: ['A4 (২১০ × ২৯৭ মি.মি.)', 297 / 210], letter: ['Letter (৮.৫ × ১১ ইঞ্চি)', 11 / 8.5] };
+  var CAP = 15; // প্রতি পাতায় শিক্ষার্থীর সংখ্যা (combined-sheet.js এর সাথে একই)
   var K = 0.995; // পাতার মাপের চেয়ে সামান্য ছোট, যাতে ফাঁকা পাতা না আসে
 
   function pref() {
@@ -35,7 +36,15 @@
       '  #csPrint .pgw .pg{position:absolute;margin:0!important;box-sizing:border-box!important;display:flex!important;flex-direction:column;padding-bottom:12mm!important;break-after:auto!important;page-break-after:auto!important}' +
       '  #csPrint .pg .hd,#csPrint .pg .meta{flex:none}' +
       '  #csPrint .tw{flex:1 1 0;min-height:0}' +
-      '  #csPrint .tw table.t{height:100%}';
+      '  #csPrint .tw table.t{height:100%}' +
+      '  #csPrint tr.csFill{visibility:hidden}' +
+      '  #csPrint .tw table.t th{font-size:11px!important}' +
+      '  #csPrint .tw table.t th.sb{font-size:11.5px!important}' +
+      '  #csPrint .tw table.t th.sb small{font-size:10px!important}' +
+      '  #csPrint .tw table.t th.l{font-size:10.5px!important}' +
+      '  #csPrint .tw table.t td{font-size:12px!important;line-height:1.15}' +
+      '  #csPrint .tw table.t td.nm{font-size:13px!important}' +
+      '  #csPrint .tw table.t td.gg{font-size:11px!important}';
     if (p.dir === 'landscape') {
       s += '  #csPrint .pgw{padding-bottom:' + (100 / r * K).toFixed(3) + '%}' +
         '  #csPrint .pgw .pg{left:0;top:0;width:100%!important;height:100%!important}';
@@ -67,6 +76,26 @@
     }
   }
 
+  // কম শিক্ষার্থীর পাতায় (যেমন শেষ পাতা) অদৃশ্য ফাঁকা সারি যোগ করা হয়, যাতে সব পাতায় সারির উচ্চতা একই থাকে
+  function addFillers(root) {
+    var pgs = root.querySelectorAll('.pg');
+    for (var i = 0; i < pgs.length; i++) {
+      var tb = pgs[i].querySelector('.tw table.t tbody');
+      if (!tb) continue;
+      var rows = tb.querySelectorAll('tr');
+      if (!rows.length) continue;
+      var tpl = rows[rows.length - 1];
+      for (var n = rows.length; n < CAP; n++) {
+        var tr = tpl.cloneNode(true);
+        tr.className = 'csFill';
+        tr.setAttribute('aria-hidden', 'true');
+        var tds = tr.querySelectorAll('td');
+        for (var k = 0; k < tds.length; k++) tds[k].innerHTML = '&nbsp;';
+        tb.appendChild(tr);
+      }
+    }
+  }
+
   // মার্কশিট থেকে উপরের দিকে গিয়ে প্রতি স্তরের অন্য সব উপাদান লুকানো, আর ঘরগুলোর মাপের বাধা সরানো
   function markPath(on) {
     if (!on) {
@@ -91,6 +120,8 @@
 
   function unwrap() {
     markPath(false);
+    var fills = document.querySelectorAll('#csPrint tr.csFill');
+    for (var f = 0; f < fills.length; f++) fills[f].remove();
     var st = document.getElementById('csFitStyle');
     if (st) st.remove();
     var root = document.getElementById('csPrint');
@@ -115,6 +146,7 @@
     try {
       unwrap();
       wrap(root);
+      addFillers(root);
       markPath(true);
       var st = document.createElement('style');
       st.id = 'csFitStyle';
