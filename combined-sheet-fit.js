@@ -1,4 +1,4 @@
-/* ShikkhaOS — সম্মিলিত মার্কশিট: অ্যাপ থেকেই প্রিন্ট (আগের মতো), পাতা ঠিকভাবে ভরে (v8)
+/* ShikkhaOS — সম্মিলিত মার্কশিট: অ্যাপ থেকেই প্রিন্ট (আগের মতো), পাতা ঠিকভাবে ভরে (v11)
  *
  * combined-sheet.js এর পরে লোড হবে (index.html: <script defer src="combined-sheet-fit.js"></script>)।
  * combined-sheet.js নিজে বদলাতে হয় না।
@@ -38,13 +38,15 @@
       '  #csPrint .tw{flex:1 1 0;min-height:0}' +
       '  #csPrint .tw table.t{height:100%}' +
       '  #csPrint tr.csFill{visibility:hidden}' +
-      '  #csPrint .tw table.t th{font-size:11px!important}' +
-      '  #csPrint .tw table.t th.sb{font-size:11.5px!important}' +
-      '  #csPrint .tw table.t th.sb small{font-size:10px!important}' +
-      '  #csPrint .tw table.t th.l{font-size:10.5px!important}' +
-      '  #csPrint .tw table.t td{font-size:12px!important;line-height:1.15}' +
-      '  #csPrint .tw table.t td.nm{font-size:13px!important}' +
-      '  #csPrint .tw table.t td.gg{font-size:11px!important}';
+      '  #csPrint .tw table.t th{font-size:12px!important}' +
+      '  #csPrint .tw table.t th.sb{font-size:12.5px!important}' +
+      '  #csPrint .tw table.t th.sb small{font-size:11px!important}' +
+      '  #csPrint .tw table.t th.l{font-size:11.5px!important}' +
+      '  #csPrint .tw table.t td{font-size:13px!important;line-height:1.15}' +
+      '  #csPrint .tw table.t td.nm{font-size:13px!important;white-space:normal!important;line-height:1.15!important;padding:1px 3px 1px 5px!important;word-break:normal}' +
+      '  #csPrint .tw table.t td.gg{font-size:12.5px!important;font-weight:800}' +
+      '  #csPrint .tw table.t td.tt{font-weight:800}' +
+      '  #csPrint .tw table.t td:last-child{font-size:12px!important}';
     if (p.dir === 'landscape') {
       s += '  #csPrint .pgw{padding-bottom:' + (100 / r * K).toFixed(3) + '%}' +
         '  #csPrint .pgw .pg{left:0;top:0;width:100%!important;height:100%!important}';
@@ -73,6 +75,40 @@
         pg.insertBefore(tw, t);
         tw.appendChild(t);
       }
+    }
+  }
+
+  // গ্রেডের রঙ: A+/A সবুজ, A-/B নীল, C/D কমলা, F লাল — এক নজরে বোঝার জন্য
+  function colorGrades(root) {
+    var cells = root.querySelectorAll('td.gg');
+    for (var i = 0; i < cells.length; i++) {
+      var g = (cells[i].textContent || '').trim(), c = '';
+      if (g === 'A+' || g === 'A') c = '#166534';
+      else if (g === 'A-' || g === 'B') c = '#1d4ed8';
+      else if (g === 'C' || g === 'D') c = '#c2410c';
+      else if (g === 'F') c = '#c0261c';
+      if (c) cells[i].style.setProperty('color', c, 'important');
+    }
+  }
+
+  // বেশি অঙ্কের নম্বর (১০০, ৬২.৫) ঘরের বাইরে কাটা না পড়ে, তাই অক্ষরের সংখ্যা ধরে শুধু ওই ঘরের লেখা সামান্য ছোট হয়
+  // (নামের লেখা কখনো ছোট হয় না; লম্বা নাম দুই লাইনে ভাগ হয়)
+  function fitText(root) {
+    var cells = root.querySelectorAll('.tw table.t tbody td');
+    for (var i = 0; i < cells.length; i++) {
+      var td = cells[i];
+      if (td.parentNode.className === 'csFill') continue;
+      var len = (td.textContent || '').replace(/\s+/g, ' ').trim().length;
+      if (!len) continue;
+      var fs = 0;
+      if (td.classList.contains('nm')) {
+        fs = 0; // সব নামের লেখা একই মাপের; লম্বা নাম দুই লাইনে ভাগ হয়
+      } else if (len >= 3 && !td.classList.contains('gg')) {
+        // অবস্থান ("১০তম") ও গ্রেড বাদে: সংখ্যার ঘর
+        fs = Math.max(7, Math.min(13, 20 / (len * 0.6)));
+        if (td.parentNode.lastElementChild === td && len <= 5 && !/^[0-9.]+$/.test((td.textContent || '').trim())) fs = 0;
+      }
+      if (fs) td.style.setProperty('font-size', fs.toFixed(1) + 'px', 'important');
     }
   }
 
@@ -147,6 +183,8 @@
       unwrap();
       wrap(root);
       addFillers(root);
+      colorGrades(root);
+      fitText(root);
       markPath(true);
       var st = document.createElement('style');
       st.id = 'csFitStyle';
