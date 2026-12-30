@@ -215,19 +215,20 @@
     '#fsPrint .fh h1{font-size:25px;margin:0;color:#0b5d3b;line-height:1.25}' +
     '#fsPrint .fh p{font-size:12px;margin:2px 0}' +
     '#fsPrint .fh .tt{display:inline-block;margin-top:3px;font-weight:800;font-size:16px;border-bottom:2px solid #0b5d3b;padding:0 8px}' +
-    '#fsPrint table.fsg{position:absolute;right:0;top:0;border-collapse:collapse;font-size:8px;width:auto;margin:0}' +
+    '#fsPrint table.fsg{position:absolute;right:-10px;top:0;border-collapse:collapse;font-size:8px;width:auto;margin:0}' +
     '#fsPrint table.fsg td,#fsPrint table.fsg th{border:1px solid #b9c9c1;padding:0 4px;text-align:center;font-weight:500;background:#fff;color:#111;font-size:8px}' +
     '#fsPrint table.fsg th{background:#0b5d3b;color:#fff}' +
     '#fsPrint .fm{display:flex;justify-content:space-between;font-weight:700;font-size:14px;margin:6px 2px 6px}' +
     '#fsPrint table.ft{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px;margin:0}' +
-    '#fsPrint table.ft th,#fsPrint table.ft td{border:1px solid #333;padding:3px 4px;text-align:center;background:#fff;color:#111;height:26px;line-height:1.2;overflow:hidden}' +
+    '#fsPrint table.ft th,#fsPrint table.ft td{border:1px solid #333;padding:2px 4px;text-align:center;background:#fff;color:#111;height:22px;line-height:1.2;overflow:hidden}' +
     '#fsPrint table.ft th{background:#0b5d3b;color:#fff;font-size:13px;height:auto;padding:5px 3px}' +
     '#fsPrint table.ft td.nm{text-align:left;padding-left:8px;white-space:normal}' +
     '#fsPrint table.ft tr:nth-child(even) td{background:#f4f8f6}' +
+    '#fsPrint table.ft thead{display:table-row-group}' +
     '#fsPrint table.ft tr{break-inside:avoid;page-break-inside:avoid}' +
     '#fsPrint table.ft td.g{font-weight:700}' +
-    '#fsPrint .sum{display:flex;flex-wrap:wrap;border:1px solid #333;border-top:0;font-size:13px;font-weight:700}' +
-    '#fsPrint .sum span{flex:1 1 0;min-width:70px;text-align:center;padding:5px 2px;border-right:1px solid #333}' +
+    '#fsPrint .sum{display:flex;flex-wrap:nowrap;border:1px solid #333;border-top:0;font-size:12.5px;font-weight:700}' +
+    '#fsPrint .sum span{flex:1 1 0;min-width:0;white-space:nowrap;text-align:center;padding:5px 1px;border-right:1px solid #333}' +
     '#fsPrint .sum span:last-child{border-right:0}' +
     '@media print{' +
     '  #bottomNav,#topBar,header,.no-print,#fsBar{display:none!important}' +
