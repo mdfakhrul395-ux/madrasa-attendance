@@ -214,7 +214,7 @@
 
   var CSS = '' +
     '#fsPrint{background:#fff;color:#111;padding:14px 10px;border:1px solid #cfd8d3;border-radius:10px}' +
-    '#fsPrint .fh{position:relative;text-align:center;min-height:92px}' +
+    '#fsPrint .fh{position:relative;text-align:center;min-height:80px}' +
     '#fsPrint .fh img{position:absolute;left:6px;top:6px;width:64px;height:64px;object-fit:contain}' +
     '#fsPrint .fh .bs{font-size:11px;color:#555}' +
     '#fsPrint .fh h1{font-size:25px;margin:0;color:#0b5d3b;line-height:1.25}' +
@@ -223,15 +223,17 @@
     '#fsPrint table.fsg{position:absolute;right:-10px;top:0;border-collapse:collapse;font-size:8px;width:auto;margin:0}' +
     '#fsPrint table.fsg td,#fsPrint table.fsg th{border:1px solid #b9c9c1;padding:0 4px;text-align:center;font-weight:500;background:#fff;color:#111;font-size:8px}' +
     '#fsPrint table.fsg th{background:#0b5d3b;color:#fff}' +
-    '#fsPrint .fm{display:flex;justify-content:space-between;font-weight:700;font-size:14px;margin:6px 2px 6px}' +
+    '#fsPrint .fm{display:flex;justify-content:space-between;font-weight:700;font-size:14px;margin:4px 2px 4px}' +
     '#fsPrint table.ft{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px;margin:0}' +
-    '#fsPrint table.ft th,#fsPrint table.ft td{border:1px solid #333;padding:2px 4px;text-align:center;background:#fff;color:#111;height:22px;line-height:1.2;overflow:hidden}' +
+    '#fsPrint table.ft th,#fsPrint table.ft td{border:1px solid #333;padding:1px 4px;text-align:center;background:#fff;color:#111;height:19px;line-height:1.2;overflow:hidden}' +
     '#fsPrint table.ft th{background:#0b5d3b;color:#fff;font-size:13px;height:auto;padding:5px 3px}' +
     '#fsPrint table.ft td.nm{text-align:left;padding-left:8px;white-space:normal}' +
     '#fsPrint table.ft tr:nth-child(even) td{background:#f4f8f6}' +
     '#fsPrint table.ft tr{break-inside:avoid;page-break-inside:avoid}' +
     '#fsPrint table.ft td.g{font-weight:700}' +
-    '#fsPrint .sum{display:flex;flex-wrap:nowrap;border:1px solid #333;border-top:0;font-size:12.5px;font-weight:700}' +
+    '#fsPrint table.ft tr.lastrow{break-after:avoid;page-break-after:avoid}' +
+    '#fsPrint table.ft tr.sumr td{padding:0;height:auto;background:#fff!important}' +
+    '#fsPrint .sum{display:flex;flex-wrap:nowrap;font-size:12.5px;font-weight:700}' +
     '#fsPrint .sum span{flex:1 1 0;min-width:0;white-space:nowrap;text-align:center;padding:5px 1px;border-right:1px solid #333}' +
     '#fsPrint .sum span:last-child{border-right:0}' +
     '@media screen{' +
@@ -276,7 +278,7 @@
         var cm = x.status === 'abs' ? 'Abs' : 'অসম্পূর্ণ';
         cells = '<td>' + (x.status === 'abs' && fullRef !== null ? fullRef : '-') + '</td><td>-</td><td>-</td><td>-</td><td>-</td><td>' + cm + '</td>';
       }
-      return '<tr><td>' + esc(roll) + '</td><td class="nm">' + esc(x.st.name) + '</td>' + cells + '</tr>';
+      return '<tr' + (x === data.rows[data.rows.length - 1] ? ' class="lastrow"' : '') + '><td>' + esc(roll) + '</td><td class="nm">' + esc(x.st.name) + '</td>' + cells + '</tr>';
     }).join('');
 
     var total = data.rows.length;
@@ -298,8 +300,8 @@
           '<span class="tt">চূড়ান্ত ফলাফল বিবরণী' + esc(yTxt) + '</span>' + GT + '</div>' +
         '<div class="fm"><span>শ্রেণি: ' + esc(cls) + '</span><span>' + (branch ? 'শাখা: ' + esc(branch) : '') + '</span></div>' +
         '<div class="fwx"><table class="ft"><colgroup><col style="width:9%"><col style="width:31%"><col style="width:12%"><col style="width:11%"><col style="width:10%"><col style="width:9%"><col style="width:9%"><col style="width:9%"></colgroup>' +
-        '<tbody><tr class="fhr"><th>রোল<br>নং</th><th>শিক্ষার্থীর নাম</th><th>সর্বমোট<br>নম্বর</th><th>প্রাপ্ত<br>নম্বর</th><th>গ্রেড<br>পয়েন্ট</th><th>লেটার<br>গ্রেড</th><th>অবস্থান</th><th>মন্তব্য</th></tr>' + body + '</tbody></table></div>' +
-        '<div class="sum">' + sum + '</div>' +
+        '<tbody><tr class="fhr"><th>রোল<br>নং</th><th>শিক্ষার্থীর নাম</th><th>সর্বমোট<br>নম্বর</th><th>প্রাপ্ত<br>নম্বর</th><th>গ্রেড<br>পয়েন্ট</th><th>লেটার<br>গ্রেড</th><th>অবস্থান</th><th>মন্তব্য</th></tr>' + body + '<tr class="sumr"><td colspan="8"><div class="sum">' + sum + '</div></td></tr></tbody></table></div>' +
+        
       '</div>');
   }
 })();
