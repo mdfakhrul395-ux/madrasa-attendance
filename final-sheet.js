@@ -202,6 +202,11 @@
     return { rows: rows, counts: counts, abs: abs };
   }
 
+  window.fsPrint = function () {
+    try { setTimeout(function () { window.print(); }, 80); }
+    catch (e) { alert('প্রিন্ট শুরু করা যায়নি: ' + e.message); }
+  };
+
   // ---------- পাতা ----------
   var GT = '<table class="fsg"><tr><th>Class Interval</th><th>Grade Point</th><th>Letter Grade</th></tr>' +
     [['80-100', '5.00', 'A+'], ['70-79', '4.00', 'A'], ['60-69', '3.50', 'A-'], ['50-59', '3.00', 'B'], ['40-49', '2.00', 'C'], ['33-39', '1.00', 'D'], ['00-32', '0.00', 'F']]
@@ -224,12 +229,20 @@
     '#fsPrint table.ft th{background:#0b5d3b;color:#fff;font-size:13px;height:auto;padding:5px 3px}' +
     '#fsPrint table.ft td.nm{text-align:left;padding-left:8px;white-space:normal}' +
     '#fsPrint table.ft tr:nth-child(even) td{background:#f4f8f6}' +
-    '#fsPrint table.ft thead{display:table-row-group}' +
     '#fsPrint table.ft tr{break-inside:avoid;page-break-inside:avoid}' +
     '#fsPrint table.ft td.g{font-weight:700}' +
     '#fsPrint .sum{display:flex;flex-wrap:nowrap;border:1px solid #333;border-top:0;font-size:12.5px;font-weight:700}' +
     '#fsPrint .sum span{flex:1 1 0;min-width:0;white-space:nowrap;text-align:center;padding:5px 1px;border-right:1px solid #333}' +
     '#fsPrint .sum span:last-child{border-right:0}' +
+    '@media screen{' +
+    '  #fsPrint .fwx{overflow-x:auto}' +
+    '  #fsPrint table.ft{min-width:640px}' +
+    '}' +
+    '@media screen and (max-width:700px){' +
+    '  #fsPrint .fh{min-height:0}' +
+    '  #fsPrint .fh img{position:static;display:block;margin:0 auto 4px}' +
+    '  #fsPrint .fh table.fsg{position:static;margin:6px auto 0}' +
+    '}' +
     '@media print{' +
     '  #bottomNav,#topBar,header,.no-print,#fsBar{display:none!important}' +
     '  html,body{background:#fff!important;margin:0!important}' +
@@ -275,7 +288,7 @@
         '<h2 style="margin-bottom:4px;">চূড়ান্ত ফলাফল বিবরণী প্রস্তুত</h2>' +
         '<p class="muted" style="margin:0 0 8px;">' + esc(cls) + ' • ' + esc(year || '-') + ' • ' + toBanglaNumeral(total) + ' জন শিক্ষার্থী' + (data.abs ? ' • Abs ' + toBanglaNumeral(data.abs) + ' জন' : '') + '</p>' +
         '<p class="muted" style="font-size:12px;margin:0 0 8px;">' + esc(SEMS[0]) + ': ' + esc(exams[0]) + ' • ' + esc(SEMS[1]) + ': ' + esc(exams[1]) + ' • ' + esc(SEMS[2]) + ': ' + esc(exams[2]) + '</p>' +
-        '<button onclick="window.print()">🖨️ প্রিন্ট করুন</button>' +
+        '<button onclick="fsPrint()">🖨️ প্রিন্ট করুন</button>' +
         '<button class="secondary" onclick="fsOpen()" style="margin-top:8px;">ফিরে যান</button>' +
         '<p class="muted" style="font-size:12px;margin:8px 0 0;">প্রিন্ট ডায়ালগে কাগজ A4 বা Legal, দিক Portrait (লম্বা) বাছুন।</p>' +
       '</div>' +
@@ -284,9 +297,8 @@
           '<div class="bs">বিসমিল্লাহির রাহমানির রাহীম</div><h1>' + esc(name) + '</h1>' + (addr ? '<p>' + esc(addr) + '</p>' : '') +
           '<span class="tt">চূড়ান্ত ফলাফল বিবরণী' + esc(yTxt) + '</span>' + GT + '</div>' +
         '<div class="fm"><span>শ্রেণি: ' + esc(cls) + '</span><span>' + (branch ? 'শাখা: ' + esc(branch) : '') + '</span></div>' +
-        '<table class="ft"><colgroup><col style="width:9%"><col style="width:31%"><col style="width:12%"><col style="width:11%"><col style="width:10%"><col style="width:9%"><col style="width:9%"><col style="width:9%"></colgroup>' +
-        '<thead><tr><th>রোল<br>নং</th><th>শিক্ষার্থীর নাম</th><th>সর্বমোট<br>নম্বর</th><th>প্রাপ্ত<br>নম্বর</th><th>গ্রেড<br>পয়েন্ট</th><th>লেটার<br>গ্রেড</th><th>অবস্থান</th><th>মন্তব্য</th></tr></thead>' +
-        '<tbody>' + body + '</tbody></table>' +
+        '<div class="fwx"><table class="ft"><colgroup><col style="width:9%"><col style="width:31%"><col style="width:12%"><col style="width:11%"><col style="width:10%"><col style="width:9%"><col style="width:9%"><col style="width:9%"></colgroup>' +
+        '<tbody><tr class="fhr"><th>রোল<br>নং</th><th>শিক্ষার্থীর নাম</th><th>সর্বমোট<br>নম্বর</th><th>প্রাপ্ত<br>নম্বর</th><th>গ্রেড<br>পয়েন্ট</th><th>লেটার<br>গ্রেড</th><th>অবস্থান</th><th>মন্তব্য</th></tr>' + body + '</tbody></table></div>' +
         '<div class="sum">' + sum + '</div>' +
       '</div>');
   }
