@@ -1,4 +1,4 @@
-/* ShikkhaOS — সম্মিলিত মার্কশিট: অ্যাপ থেকেই প্রিন্ট (আগের মতো), পাতা ঠিকভাবে ভরে (v12)
+/* ShikkhaOS — সম্মিলিত মার্কশিট: অ্যাপ থেকেই প্রিন্ট (আগের মতো), পাতা ঠিকভাবে ভরে (v13)
  *
  * combined-sheet.js এর পরে লোড হবে (index.html: <script defer src="combined-sheet-fit.js"></script>)।
  * combined-sheet.js নিজে বদলাতে হয় না।
@@ -21,13 +21,15 @@
   };
   var CAP = 15; // প্রতি পাতায় শিক্ষার্থীর সংখ্যা (combined-sheet.js এর সাথে একই)
   var K = 0.995; // পাতার মাপের চেয়ে সামান্য ছোট, যাতে ফাঁকা পাতা না আসে
-  var Z = 1.6;   // প্রিন্টে মার্কশিট ইচ্ছে করে পাতার ১.৬ গুণ চওড়া করা হয়; ব্রাউজার তখন ঠিক পাতার প্রস্থে এঁটে ছোট করে
-  var MARGIN = 30; // চারদিকের মার্জিন (পিক্সেল ≈ ৮ মি.মি.), ওপর-নিচ সমান
+  // ফোনের প্রিন্ট ডায়ালগ লেখাকে প্রায় এই অনুপাতে ছোট করে বসায় (আপনার ফোনের প্রিভিউ মেপে পাওয়া: ≈ ০.৮৩৮),
+  // এবং পাতার মাঝখানে, ওপরের দিক ধরে রাখে। এই অনুপাত ধরে ওপর-নিচের মার্জিন সমান করা হয়।
+  var S_EST = 0.838;
+  var MARGIN_FINAL = 22; // ওপর-নিচের মার্জিন (ছাপা পাতায় পিক্সেল ≈ ৫.৮ মি.মি.), দুদিকেই সমান
 
   function pref() {
     var p = null, d = null, m = null;
     try { p = localStorage.getItem('csFitPaper'); d = localStorage.getItem('csFitDir'); m = localStorage.getItem('csFitMode'); } catch (e) { /* ignore */ }
-    return { paper: PAPERS[p] ? p : 'legal', dir: d === 'portrait' ? 'portrait' : 'landscape', mode: m === 'pct' ? 'pct' : 'px' };
+    return { paper: PAPERS[p] ? p : 'legal', dir: d === 'portrait' ? 'portrait' : 'landscape', mode: m === 'pct' ? 'pct' : 'fx' };
   }
 
   var FONT_CSS = '  #csPrint tr.csFill{visibility:hidden}' +
@@ -41,35 +43,39 @@
       '  #csPrint .tw table.t td.tt{font-weight:800}' +
       '  #csPrint .tw table.t td:last-child{font-size:12px!important}';
 
-  // নতুন পদ্ধতি: পাতার মাপ পিক্সেলে ধরা; মার্কশিট ইচ্ছে করে পাতার Z গুণ চওড়া, তাই ব্রাউজার ঠিক পাতার প্রস্থে এঁটে দেয়।
-  // ফলে অ্যাপের অন্য কোনো উপাদান লেখা ছোট করে দিলেও মার্কশিট পাতা ভরে, আর ওপর-নিচ মার্জিন সমান থাকে।
-  function fitCssPx(p) {
+  // স্বয়ংক্রিয় পদ্ধতি: মার্কশিটের উচ্চতা এমনভাবে ধরা হয় যাতে ছাপা পাতায় ওপরে ও নিচে মার্জিন সমান হয়।
+  // প্রস্থ পাতার প্রস্থ (১০০%) থাকে; দুপাশের ফাঁক ফোনের প্রিন্ট ডায়ালগ নিজে ঠিক করে (বদলানো যায় না)।
+  function fitCssFx(p) {
     var P = PAPERS[p.paper];
     var shortPx = Math.round(P[2] * 96), longPx = Math.round(P[3] * 96);
     var land = p.dir === 'landscape';
-    var pw = land ? longPx : shortPx, ph = land ? shortPx : longPx;   // পাতার প্রস্থ-উচ্চতা (পিক্সেল)
-    var W = Math.round(pw * Z), H = Math.round(ph * Z * K);
+    var pw = land ? longPx : shortPx, ph = land ? shortPx : longPx;      // ছাপা পাতার মাপ (পিক্সেল)
+    var topM = Math.round(MARGIN_FINAL / S_EST);                         // ওপরের মার্জিন (লেআউট পিক্সেলে)
+    var sheetH = Math.round((ph - 2 * MARGIN_FINAL) / S_EST);            // মার্কশিটের উচ্চতা
+    var total = topM + sheetH;
     var s = '@page{size:auto;margin:0}' +
       '@media print{' +
       '  .csFitHide{display:none!important}' +
       '  .csFitAnc{width:100%!important;max-width:none!important;min-width:0!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;position:static!important;transform:none!important;overflow:visible!important;height:auto!important;display:block!important;float:none!important;zoom:1!important;background:#fff!important}' +
       '  html,body{margin:0!important;padding:0!important;height:auto!important;background:#fff!important}' +
       '  #csPrint .csZoom{zoom:1!important;transform:none!important}' +
-      '  #csPrint .pgw{position:relative;width:' + W + 'px;height:' + H + 'px;overflow:hidden;box-sizing:border-box;break-after:page;page-break-after:always}' +
+      '  #csPrint .pgw{position:relative;width:100%;height:' + total + 'px;overflow:hidden;box-sizing:border-box;break-after:page;page-break-after:always}' +
       '  #csPrint .pgw:last-child{break-after:auto;page-break-after:auto}' +
-      '  #csPrint .pgw .pg{position:absolute;margin:0!important;box-sizing:border-box!important;display:flex!important;flex-direction:column;zoom:' + Z + ';padding-bottom:12mm!important;break-after:auto!important;page-break-after:auto!important}' +
+      '  #csPrint .pgw .pg{position:absolute;margin:0!important;box-sizing:border-box!important;display:flex!important;flex-direction:column;padding-bottom:12mm!important;break-after:auto!important;page-break-after:auto!important}' +
       '  #csPrint .pg .hd,#csPrint .pg .meta{flex:none}' +
       '  #csPrint .tw{flex:1 1 0;min-height:0}' +
       '  #csPrint .tw table.t{height:100%}' + FONT_CSS;
     if (land) {
-      s += '  #csPrint .pgw .pg{left:' + MARGIN + 'px;top:' + MARGIN + 'px;width:' + (pw - 2 * MARGIN) + 'px!important;height:' + (ph * K - 2 * MARGIN) + 'px!important}';
+      s += '  #csPrint .pgw .pg{left:0;top:' + topM + 'px;width:100%!important;height:' + sheetH + 'px!important}';
     } else {
-      s += '  #csPrint .pgw .pg{left:' + (pw - MARGIN) + 'px;top:' + MARGIN + 'px;width:' + (ph * K - 2 * MARGIN) + 'px!important;height:' + (pw - 2 * MARGIN) + 'px!important;transform-origin:0 0;transform:rotate(90deg)}';
+      var len = Math.round((ph - 2 * MARGIN_FINAL) / S_EST);             // ঘোরানো মার্কশিটের দৈর্ঘ্য
+      s += '  #csPrint .pgw{height:' + (topM + len) + 'px}' +
+        '  #csPrint .pgw .pg{left:' + pw + 'px;top:' + topM + 'px;width:' + len + 'px!important;height:' + pw + 'px!important;transform-origin:0 0;transform:rotate(90deg)}';
     }
     return s + '}';
   }
 
-  function fitCss(p) { return p.mode === 'pct' ? fitCssPct(p) : fitCssPx(p); }
+  function fitCss(p) { return p.mode === 'pct' ? fitCssPct(p) : fitCssFx(p); }
 
   function fitCssPct(p) {
     var r = PAPERS[p.paper][1];
@@ -283,7 +289,7 @@
     var first = bar.querySelector('button');
     ctl.insertAdjacentHTML('beforeend',
       '<label style="font-size:13px;">প্রিন্ট মাপ পদ্ধতি</label>' +
-      '<select id="csFitMode"><option value="px"' + (p.mode === 'px' ? ' selected' : '') + '>স্বয়ংক্রিয় (পাতা ভরে, সমান মার্জিন)</option>' +
+      '<select id="csFitMode"><option value="fx"' + (p.mode === 'fx' ? ' selected' : '') + '>স্বয়ংক্রিয় (ওপর-নিচ সমান মার্জিন)</option>' +
       '<option value="pct"' + (p.mode === 'pct' ? ' selected' : '') + '>আগের পদ্ধতি (নতুনটি ঠিক না এলে)</option></select>');
     bar.insertBefore(ctl, first);
     // আগের "প্রিন্ট করুন" বাটনটিই থাকবে, শুধু এখন এটি পাতা-ভরানো প্রিন্ট চালায়
