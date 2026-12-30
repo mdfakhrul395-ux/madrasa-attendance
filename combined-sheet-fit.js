@@ -1,4 +1,4 @@
-/* ShikkhaOS — সম্মিলিত মার্কশিট: অ্যাপ থেকেই প্রিন্ট (আগের মতো), পাতা ঠিকভাবে ভরে (v11)
+/* ShikkhaOS — সম্মিলিত মার্কশিট: অ্যাপ থেকেই প্রিন্ট (আগের মতো), পাতা ঠিকভাবে ভরে (v12)
  *
  * combined-sheet.js এর পরে লোড হবে (index.html: <script defer src="combined-sheet-fit.js"></script>)।
  * combined-sheet.js নিজে বদলাতে হয় না।
@@ -13,17 +13,65 @@
   if (window.__csFitInstalled) return;
   window.__csFitInstalled = true;
 
-  var PAPERS = { legal: ['Legal (৮.৫ × ১৪ ইঞ্চি)', 14 / 8.5], a4: ['A4 (২১০ × ২৯৭ মি.মি.)', 297 / 210], letter: ['Letter (৮.৫ × ১১ ইঞ্চি)', 11 / 8.5] };
+  // [নাম, লম্বা দিক ÷ ছোট দিক, ছোট দিক (ইঞ্চি), লম্বা দিক (ইঞ্চি)]
+  var PAPERS = {
+    legal: ['Legal (৮.৫ × ১৪ ইঞ্চি)', 14 / 8.5, 8.5, 14],
+    a4: ['A4 (২১০ × ২৯৭ মি.মি.)', 297 / 210, 8.27, 11.69],
+    letter: ['Letter (৮.৫ × ১১ ইঞ্চি)', 11 / 8.5, 8.5, 11]
+  };
   var CAP = 15; // প্রতি পাতায় শিক্ষার্থীর সংখ্যা (combined-sheet.js এর সাথে একই)
   var K = 0.995; // পাতার মাপের চেয়ে সামান্য ছোট, যাতে ফাঁকা পাতা না আসে
+  var Z = 1.6;   // প্রিন্টে মার্কশিট ইচ্ছে করে পাতার ১.৬ গুণ চওড়া করা হয়; ব্রাউজার তখন ঠিক পাতার প্রস্থে এঁটে ছোট করে
+  var MARGIN = 30; // চারদিকের মার্জিন (পিক্সেল ≈ ৮ মি.মি.), ওপর-নিচ সমান
 
   function pref() {
-    var p = null, d = null;
-    try { p = localStorage.getItem('csFitPaper'); d = localStorage.getItem('csFitDir'); } catch (e) { /* ignore */ }
-    return { paper: PAPERS[p] ? p : 'legal', dir: d === 'portrait' ? 'portrait' : 'landscape' };
+    var p = null, d = null, m = null;
+    try { p = localStorage.getItem('csFitPaper'); d = localStorage.getItem('csFitDir'); m = localStorage.getItem('csFitMode'); } catch (e) { /* ignore */ }
+    return { paper: PAPERS[p] ? p : 'legal', dir: d === 'portrait' ? 'portrait' : 'landscape', mode: m === 'pct' ? 'pct' : 'px' };
   }
 
-  function fitCss(p) {
+  var FONT_CSS = '  #csPrint tr.csFill{visibility:hidden}' +
+'  #csPrint .tw table.t th{font-size:12px!important}' +
+      '  #csPrint .tw table.t th.sb{font-size:12.5px!important}' +
+      '  #csPrint .tw table.t th.sb small{font-size:11px!important}' +
+      '  #csPrint .tw table.t th.l{font-size:11.5px!important}' +
+      '  #csPrint .tw table.t td{font-size:13px!important;line-height:1.15}' +
+      '  #csPrint .tw table.t td.nm{font-size:13px!important;white-space:normal!important;line-height:1.15!important;padding:1px 3px 1px 5px!important;word-break:normal}' +
+      '  #csPrint .tw table.t td.gg{font-size:12.5px!important;font-weight:800}' +
+      '  #csPrint .tw table.t td.tt{font-weight:800}' +
+      '  #csPrint .tw table.t td:last-child{font-size:12px!important}';
+
+  // নতুন পদ্ধতি: পাতার মাপ পিক্সেলে ধরা; মার্কশিট ইচ্ছে করে পাতার Z গুণ চওড়া, তাই ব্রাউজার ঠিক পাতার প্রস্থে এঁটে দেয়।
+  // ফলে অ্যাপের অন্য কোনো উপাদান লেখা ছোট করে দিলেও মার্কশিট পাতা ভরে, আর ওপর-নিচ মার্জিন সমান থাকে।
+  function fitCssPx(p) {
+    var P = PAPERS[p.paper];
+    var shortPx = Math.round(P[2] * 96), longPx = Math.round(P[3] * 96);
+    var land = p.dir === 'landscape';
+    var pw = land ? longPx : shortPx, ph = land ? shortPx : longPx;   // পাতার প্রস্থ-উচ্চতা (পিক্সেল)
+    var W = Math.round(pw * Z), H = Math.round(ph * Z * K);
+    var s = '@page{size:auto;margin:0}' +
+      '@media print{' +
+      '  .csFitHide{display:none!important}' +
+      '  .csFitAnc{width:100%!important;max-width:none!important;min-width:0!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;position:static!important;transform:none!important;overflow:visible!important;height:auto!important;display:block!important;float:none!important;zoom:1!important;background:#fff!important}' +
+      '  html,body{margin:0!important;padding:0!important;height:auto!important;background:#fff!important}' +
+      '  #csPrint .csZoom{zoom:1!important;transform:none!important}' +
+      '  #csPrint .pgw{position:relative;width:' + W + 'px;height:' + H + 'px;overflow:hidden;box-sizing:border-box;break-after:page;page-break-after:always}' +
+      '  #csPrint .pgw:last-child{break-after:auto;page-break-after:auto}' +
+      '  #csPrint .pgw .pg{position:absolute;margin:0!important;box-sizing:border-box!important;display:flex!important;flex-direction:column;zoom:' + Z + ';padding-bottom:12mm!important;break-after:auto!important;page-break-after:auto!important}' +
+      '  #csPrint .pg .hd,#csPrint .pg .meta{flex:none}' +
+      '  #csPrint .tw{flex:1 1 0;min-height:0}' +
+      '  #csPrint .tw table.t{height:100%}' + FONT_CSS;
+    if (land) {
+      s += '  #csPrint .pgw .pg{left:' + MARGIN + 'px;top:' + MARGIN + 'px;width:' + (pw - 2 * MARGIN) + 'px!important;height:' + (ph * K - 2 * MARGIN) + 'px!important}';
+    } else {
+      s += '  #csPrint .pgw .pg{left:' + (pw - MARGIN) + 'px;top:' + MARGIN + 'px;width:' + (ph * K - 2 * MARGIN) + 'px!important;height:' + (pw - 2 * MARGIN) + 'px!important;transform-origin:0 0;transform:rotate(90deg)}';
+    }
+    return s + '}';
+  }
+
+  function fitCss(p) { return p.mode === 'pct' ? fitCssPct(p) : fitCssPx(p); }
+
+  function fitCssPct(p) {
     var r = PAPERS[p.paper][1];
     var s = '@page{size:auto;margin:0}' +
       '@media print{' +
@@ -37,16 +85,7 @@
       '  #csPrint .pg .hd,#csPrint .pg .meta{flex:none}' +
       '  #csPrint .tw{flex:1 1 0;min-height:0}' +
       '  #csPrint .tw table.t{height:100%}' +
-      '  #csPrint tr.csFill{visibility:hidden}' +
-      '  #csPrint .tw table.t th{font-size:12px!important}' +
-      '  #csPrint .tw table.t th.sb{font-size:12.5px!important}' +
-      '  #csPrint .tw table.t th.sb small{font-size:11px!important}' +
-      '  #csPrint .tw table.t th.l{font-size:11.5px!important}' +
-      '  #csPrint .tw table.t td{font-size:13px!important;line-height:1.15}' +
-      '  #csPrint .tw table.t td.nm{font-size:13px!important;white-space:normal!important;line-height:1.15!important;padding:1px 3px 1px 5px!important;word-break:normal}' +
-      '  #csPrint .tw table.t td.gg{font-size:12.5px!important;font-weight:800}' +
-      '  #csPrint .tw table.t td.tt{font-weight:800}' +
-      '  #csPrint .tw table.t td:last-child{font-size:12px!important}';
+      FONT_CSS;
     if (p.dir === 'landscape') {
       s += '  #csPrint .pgw{padding-bottom:' + (100 / r * K).toFixed(3) + '%}' +
         '  #csPrint .pgw .pg{left:0;top:0;width:100%!important;height:100%!important}';
@@ -78,11 +117,37 @@
     }
   }
 
+  // প্রতি বিষয়ের G কলামে গ্রেডের বদলে পয়েন্ট (A+ = 5, A = 4, A- = 3.5, B = 3, C = 2, D = 1, F = 0)।
+  // সর্বশেষ পাতার "গ্রেড" কলামটি (মোট ফলাফলের গ্রেড) অক্ষরেই থাকে।
+  var POINTS = { 'A+': '5', 'A': '4', 'A-': '3.5', 'B': '3', 'C': '2', 'D': '1', 'F': '0' };
+  function applyPoints() {
+    var tables = document.querySelectorAll('#csPrint table.t');
+    for (var t = 0; t < tables.length; t++) {
+      var tb = tables[t];
+      if (tb.getAttribute('data-pts')) continue;
+      var heads = tb.querySelectorAll('thead tr:first-child th');
+      var hasTotals = false;
+      for (var h = 0; h < heads.length; h++) if ((heads[h].textContent || '').indexOf('অবস্থান') > -1) hasTotals = true;
+      var rows = tb.querySelectorAll('tbody tr');
+      for (var r = 0; r < rows.length; r++) {
+        var tds = rows[r].children;
+        for (var i = 0; i < tds.length; i++) {
+          var td = tds[i];
+          if (!td.classList.contains('gg')) continue;
+          if (hasTotals && i === tds.length - 2) continue; // মোট ফলাফলের গ্রেড কলাম
+          var g = (td.textContent || '').trim();
+          if (POINTS.hasOwnProperty(g)) { td.setAttribute('data-g', g); td.textContent = POINTS[g]; }
+        }
+      }
+      tb.setAttribute('data-pts', '1');
+    }
+  }
+
   // গ্রেডের রঙ: A+/A সবুজ, A-/B নীল, C/D কমলা, F লাল — এক নজরে বোঝার জন্য
   function colorGrades(root) {
     var cells = root.querySelectorAll('td.gg');
     for (var i = 0; i < cells.length; i++) {
-      var g = (cells[i].textContent || '').trim(), c = '';
+      var g = (cells[i].getAttribute('data-g') || cells[i].textContent || '').trim(), c = '';
       if (g === 'A+' || g === 'A') c = '#166534';
       else if (g === 'A-' || g === 'B') c = '#1d4ed8';
       else if (g === 'C' || g === 'D') c = '#c2410c';
@@ -201,6 +266,7 @@
 
   // ---- বাছাই ও প্রিন্ট বাটন ----
   function setup() {
+    try { applyPoints(); } catch (e) { console.error('[combined-sheet-fit]', e); }
     var bar = document.getElementById('csBar');
     if (!bar || document.getElementById('csFitCtl')) return;
     var p = pref();
@@ -215,6 +281,10 @@
       '<select id="csFitDir"><option value="landscape"' + (p.dir === 'landscape' ? ' selected' : '') + '>আড়াআড়ি (Landscape)</option>' +
       '<option value="portrait"' + (p.dir === 'portrait' ? ' selected' : '') + '>লম্বা (Portrait) — মার্কশিট নিজে ঘুরে পাতা ভরবে</option></select>';
     var first = bar.querySelector('button');
+    ctl.insertAdjacentHTML('beforeend',
+      '<label style="font-size:13px;">প্রিন্ট মাপ পদ্ধতি</label>' +
+      '<select id="csFitMode"><option value="px"' + (p.mode === 'px' ? ' selected' : '') + '>স্বয়ংক্রিয় (পাতা ভরে, সমান মার্জিন)</option>' +
+      '<option value="pct"' + (p.mode === 'pct' ? ' selected' : '') + '>আগের পদ্ধতি (নতুনটি ঠিক না এলে)</option></select>');
     bar.insertBefore(ctl, first);
     // আগের "প্রিন্ট করুন" বাটনটিই থাকবে, শুধু এখন এটি পাতা-ভরানো প্রিন্ট চালায়
     if (first && first.textContent.indexOf('প্রিন্ট') > -1) {
@@ -225,6 +295,7 @@
       try {
         localStorage.setItem('csFitPaper', document.getElementById('csFitPaper').value);
         localStorage.setItem('csFitDir', document.getElementById('csFitDir').value);
+        localStorage.setItem('csFitMode', document.getElementById('csFitMode').value);
       } catch (e) { /* ignore */ }
     });
   }
