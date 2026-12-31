@@ -202,9 +202,38 @@
     return { rows: rows, counts: counts, abs: abs };
   }
 
+  // প্রিন্টের সময় মার্কশিটের চারপাশের সব উপাদান লুকানো ও ঘরগুলোর মার্জিন/প্যাডিং সরানো হয় (ওপরের বাড়তি ফাঁক ও ছোট হয়ে যাওয়া ঠেকাতে);
+  // প্রিন্ট শেষে সবকিছু আগের অবস্থায় ফেরে।
+  function fsMark(on) {
+    if (!on) {
+      var all = document.querySelectorAll('.fsHide,.fsAnc');
+      for (var i = 0; i < all.length; i++) { all[i].classList.remove('fsHide'); all[i].classList.remove('fsAnc'); }
+      return;
+    }
+    var n = el('fsPrint');
+    while (n && n !== document.documentElement) {
+      var p = n.parentElement;
+      if (!p) break;
+      var kids = p.children;
+      for (var k = 0; k < kids.length; k++) {
+        var c = kids[k], tag = c.tagName;
+        if (c !== n && tag !== 'STYLE' && tag !== 'SCRIPT' && tag !== 'LINK') c.classList.add('fsHide');
+      }
+      if (p !== document.documentElement) p.classList.add('fsAnc');
+      n = p;
+    }
+  }
+
   window.fsPrint = function () {
-    try { setTimeout(function () { window.print(); }, 80); }
-    catch (e) { alert('প্রিন্ট শুরু করা যায়নি: ' + e.message); }
+    try {
+      fsMark(false);
+      fsMark(true);
+      window.addEventListener('afterprint', function () { setTimeout(function () { fsMark(false); }, 300); }, { once: true });
+      setTimeout(function () { window.print(); }, 150);
+    } catch (e) {
+      fsMark(false);
+      alert('প্রিন্ট শুরু করা যায়নি: ' + e.message);
+    }
   };
 
   // ---------- পাতা ----------
@@ -213,42 +242,50 @@
       .map(function (x) { return '<tr><td>' + x[0] + '</td><td>' + x[1] + '</td><td>' + x[2] + '</td></tr>'; }).join('') + '</table>';
 
   var CSS = '' +
-    '#fsPrint{background:#fff;color:#111;padding:14px 10px;border:1px solid #cfd8d3;border-radius:10px}' +
-    '#fsPrint .fh{position:relative;text-align:center;min-height:80px}' +
-    '#fsPrint .fh img{position:absolute;left:6px;top:6px;width:64px;height:64px;object-fit:contain}' +
-    '#fsPrint .fh .bs{font-size:11px;color:#555}' +
-    '#fsPrint .fh h1{font-size:25px;margin:0;color:#0b5d3b;line-height:1.25}' +
-    '#fsPrint .fh p{font-size:12px;margin:2px 0}' +
-    '#fsPrint .fh .tt{display:inline-block;margin-top:3px;font-weight:800;font-size:16px;border-bottom:2px solid #0b5d3b;padding:0 8px}' +
-    '#fsPrint table.fsg{position:absolute;right:-10px;top:0;border-collapse:collapse;font-size:8px;width:auto;margin:0}' +
-    '#fsPrint table.fsg td,#fsPrint table.fsg th{border:1px solid #b9c9c1;padding:0 4px;text-align:center;font-weight:500;background:#fff;color:#111;font-size:8px}' +
+    '#fsPrint{background:#fff;color:#111;padding:10px 8px;border:1px solid #cfd8d3;border-radius:10px;box-sizing:border-box}' +
+    '#fsPrint .fh{display:flex;align-items:flex-start;gap:10px}' +
+    '#fsPrint .fh .fl{flex:0 0 76px}' +
+    '#fsPrint .fh .fl img{width:72px;height:72px;object-fit:contain;display:block}' +
+    '#fsPrint .fh .fc{flex:1 1 auto;text-align:center;min-width:0}' +
+    '#fsPrint .fh .bs{font-size:12px;color:#555}' +
+    '#fsPrint .fh h1{font-size:27px;margin:0;color:#0b5d3b;line-height:1.25}' +
+    '#fsPrint .fh p{font-size:13px;margin:2px 0}' +
+    '#fsPrint .fh .tt{display:inline-block;margin-top:4px;font-weight:800;font-size:17px;border-bottom:2px solid #0b5d3b;padding:0 8px}' +
+    '#fsPrint .fh .fr{flex:0 0 auto;margin-right:-8px}' +
+    '#fsPrint table.fsg{border-collapse:collapse;font-size:9px;width:auto;margin:0}' +
+    '#fsPrint table.fsg td,#fsPrint table.fsg th{border:1px solid #b9c9c1;padding:0 5px;text-align:center;font-weight:500;background:#fff;color:#111;font-size:9px;line-height:1.25;height:auto}' +
     '#fsPrint table.fsg th{background:#0b5d3b;color:#fff}' +
-    '#fsPrint .fm{display:flex;justify-content:space-between;font-weight:700;font-size:14px;margin:4px 2px 4px}' +
-    '#fsPrint table.ft{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px;margin:0}' +
-    '#fsPrint table.ft th,#fsPrint table.ft td{border:1px solid #333;padding:1px 4px;text-align:center;background:#fff;color:#111;height:19px;line-height:1.2;overflow:hidden}' +
-    '#fsPrint table.ft th{background:#0b5d3b;color:#fff;font-size:13px;height:auto;padding:5px 3px}' +
+    '#fsPrint .fm{display:flex;justify-content:space-between;font-weight:700;font-size:15px;margin:10px 2px 5px}' +
+    '#fsPrint table.ft{width:100%;border-collapse:collapse;table-layout:fixed;font-size:15px;margin:0}' +
+    '#fsPrint table.ft th,#fsPrint table.ft td{border:1px solid #333;padding:1px 4px;text-align:center;background:#fff;color:#111;height:25px;line-height:1.2;overflow:hidden;white-space:nowrap}' +
+    '#fsPrint table.ft th{background:#0b5d3b;color:#fff;font-size:14px;height:auto;padding:5px 3px;white-space:normal}' +
     '#fsPrint table.ft td.nm{text-align:left;padding-left:8px;white-space:normal}' +
+    '#fsPrint table.ft td.cm{font-size:14px;padding:1px 2px}' +
     '#fsPrint table.ft tr:nth-child(even) td{background:#f4f8f6}' +
     '#fsPrint table.ft tr{break-inside:avoid;page-break-inside:avoid}' +
     '#fsPrint table.ft td.g{font-weight:700}' +
     '#fsPrint table.ft tr.lastrow{break-after:avoid;page-break-after:avoid}' +
     '#fsPrint table.ft tr.sumr td{padding:0;height:auto;background:#fff!important}' +
-    '#fsPrint .sum{display:flex;flex-wrap:nowrap;font-size:12.5px;font-weight:700}' +
-    '#fsPrint .sum span{flex:1 1 0;min-width:0;white-space:nowrap;text-align:center;padding:5px 1px;border-right:1px solid #333}' +
+    '#fsPrint .sum{display:flex;flex-wrap:nowrap;font-size:13.5px;font-weight:700}' +
+    '#fsPrint .sum span{flex:1 1 0;min-width:0;white-space:nowrap;text-align:center;padding:6px 1px;border-right:1px solid #333}' +
     '#fsPrint .sum span:last-child{border-right:0}' +
+    '#fsPrint .sgn{display:flex;justify-content:flex-end;margin-top:40px;break-inside:avoid;page-break-inside:avoid}' +
+    '#fsPrint .sgn div{min-width:250px;text-align:center;border-top:1.5px solid #111;padding-top:4px;font-size:14px;font-weight:700}' +
     '@media screen{' +
     '  #fsPrint .fwx{overflow-x:auto}' +
-    '  #fsPrint table.ft{min-width:640px}' +
+    '  #fsPrint table.ft{min-width:700px}' +
     '}' +
     '@media screen and (max-width:700px){' +
-    '  #fsPrint .fh{min-height:0}' +
-    '  #fsPrint .fh img{position:static;display:block;margin:0 auto 4px}' +
-    '  #fsPrint .fh table.fsg{position:static;margin:6px auto 0}' +
+    '  #fsPrint .fh{display:block}' +
+    '  #fsPrint .fh .fl img{margin:0 auto 4px}' +
+    '  #fsPrint .fh .fr{margin:8px auto 0;display:flex;justify-content:center}' +
     '}' +
     '@media print{' +
     '  #bottomNav,#topBar,header,.no-print,#fsBar{display:none!important}' +
-    '  html,body{background:#fff!important;margin:0!important}' +
-    '  #fsPrint{border:0;padding:0}' +
+    '  .fsHide{display:none!important}' +
+    '  .fsAnc{width:100%!important;max-width:none!important;min-width:0!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;position:static!important;transform:none!important;overflow:visible!important;height:auto!important;display:block!important;float:none!important;zoom:1!important;background:#fff!important}' +
+    '  html,body{background:#fff!important;margin:0!important;padding:0!important}' +
+    '  #fsPrint{border:0;border-radius:0;padding:10px 12px}' +
     '  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
     '}';
 
@@ -273,10 +310,10 @@
       if (x.status === 'ok') {
         var comment = x.failed ? 'অকৃতকার্য' : '';
         cells = '<td>' + esc(Math.round(x.full)) + '</td><td>' + esc(Math.round(x.marks)) + '</td><td>' + esc(x.gpa.toFixed(2)) +
-          '</td><td class="g">' + esc(x.grade) + '</td><td>' + (x.rank ? esc(banglaOrdinal(x.rank)) : '-') + '</td><td>' + comment + '</td>';
+          '</td><td class="g">' + esc(x.grade) + '</td><td>' + (x.rank ? esc(banglaOrdinal(x.rank)) : '-') + '</td><td class="cm">' + comment + '</td>';
       } else {
         var cm = x.status === 'abs' ? 'Abs' : 'অসম্পূর্ণ';
-        cells = '<td>' + (x.status === 'abs' && fullRef !== null ? fullRef : '-') + '</td><td>-</td><td>-</td><td>-</td><td>-</td><td>' + cm + '</td>';
+        cells = '<td>' + (x.status === 'abs' && fullRef !== null ? fullRef : '-') + '</td><td>-</td><td>-</td><td>-</td><td>-</td><td class="cm">' + cm + '</td>';
       }
       return '<tr' + (x === data.rows[data.rows.length - 1] ? ' class="lastrow"' : '') + '><td>' + esc(roll) + '</td><td class="nm">' + esc(x.st.name) + '</td>' + cells + '</tr>';
     }).join('');
@@ -292,16 +329,17 @@
         '<p class="muted" style="font-size:12px;margin:0 0 8px;">' + esc(SEMS[0]) + ': ' + esc(exams[0]) + ' • ' + esc(SEMS[1]) + ': ' + esc(exams[1]) + ' • ' + esc(SEMS[2]) + ': ' + esc(exams[2]) + '</p>' +
         '<button onclick="fsPrint()">🖨️ প্রিন্ট করুন</button>' +
         '<button class="secondary" onclick="fsOpen()" style="margin-top:8px;">ফিরে যান</button>' +
-        '<p class="muted" style="font-size:12px;margin:8px 0 0;">প্রিন্ট ডায়ালগে কাগজ A4 বা Legal, দিক Portrait (লম্বা) বাছুন।</p>' +
+        '<p class="muted" style="font-size:12px;margin:8px 0 0;">প্রিন্ট ডায়ালগে কাগজ A4 বা Legal, দিক Portrait (লম্বা) বাছুন। এক পাতায় ৪০ জন পর্যন্ত আঁটবে।</p>' +
       '</div>' +
       '<div id="fsPrint">' +
-        '<div class="fh">' + (logo ? '<img src="' + esc(logo) + '" alt="">' : '') +
-          '<div class="bs">বিসমিল্লাহির রাহমানির রাহীম</div><h1>' + esc(name) + '</h1>' + (addr ? '<p>' + esc(addr) + '</p>' : '') +
-          '<span class="tt">চূড়ান্ত ফলাফল বিবরণী' + esc(yTxt) + '</span>' + GT + '</div>' +
+        '<div class="fh"><div class="fl">' + (logo ? '<img src="' + esc(logo) + '" alt="">' : '') + '</div>' +
+          '<div class="fc"><div class="bs">বিসমিল্লাহির রাহমানির রাহীম</div><h1>' + esc(name) + '</h1>' + (addr ? '<p>' + esc(addr) + '</p>' : '') +
+          '<span class="tt">চূড়ান্ত ফলাফল বিবরণী' + esc(yTxt) + '</span></div>' +
+          '<div class="fr">' + GT + '</div></div>' +
         '<div class="fm"><span>শ্রেণি: ' + esc(cls) + '</span><span>' + (branch ? 'শাখা: ' + esc(branch) : '') + '</span></div>' +
-        '<div class="fwx"><table class="ft"><colgroup><col style="width:9%"><col style="width:31%"><col style="width:12%"><col style="width:11%"><col style="width:10%"><col style="width:9%"><col style="width:9%"><col style="width:9%"></colgroup>' +
+        '<div class="fwx"><table class="ft"><colgroup><col style="width:7%"><col style="width:28%"><col style="width:11%"><col style="width:10%"><col style="width:10%"><col style="width:9%"><col style="width:10%"><col style="width:15%"></colgroup>' +
         '<tbody><tr class="fhr"><th>রোল<br>নং</th><th>শিক্ষার্থীর নাম</th><th>সর্বমোট<br>নম্বর</th><th>প্রাপ্ত<br>নম্বর</th><th>গ্রেড<br>পয়েন্ট</th><th>লেটার<br>গ্রেড</th><th>অবস্থান</th><th>মন্তব্য</th></tr>' + body + '<tr class="sumr"><td colspan="8"><div class="sum">' + sum + '</div></td></tr></tbody></table></div>' +
-        
+        '<div class="sgn"><div>প্রধান শিক্ষক / ব্যবস্থাপনা পরিচালকের স্বাক্ষর</div></div>' +
       '</div>');
   }
 })();
