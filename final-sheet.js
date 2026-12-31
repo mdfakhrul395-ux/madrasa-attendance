@@ -242,6 +242,7 @@
       .map(function (x) { return '<tr><td>' + x[0] + '</td><td>' + x[1] + '</td><td>' + x[2] + '</td></tr>'; }).join('') + '</table>';
 
   var CSS = '' +
+    '@page{size:auto;margin:0}' +
     '#fsPrint{background:#fff;color:#111;padding:10px 8px;border:1px solid #cfd8d3;border-radius:10px;box-sizing:border-box}' +
     '#fsPrint .fh{display:flex;align-items:flex-start;gap:10px}' +
     '#fsPrint .fh .fl{flex:0 0 76px}' +
@@ -257,7 +258,7 @@
     '#fsPrint table.fsg th{background:#0b5d3b;color:#fff}' +
     '#fsPrint .fm{display:flex;justify-content:space-between;font-weight:700;font-size:15px;margin:10px 2px 5px}' +
     '#fsPrint table.ft{width:100%;border-collapse:collapse;table-layout:fixed;font-size:15px;margin:0}' +
-    '#fsPrint table.ft th,#fsPrint table.ft td{border:1px solid #333;padding:1px 4px;text-align:center;background:#fff;color:#111;height:25px;line-height:1.2;overflow:hidden;white-space:nowrap}' +
+    '#fsPrint table.ft th,#fsPrint table.ft td{border:1px solid #333;padding:1px 4px;text-align:center;background:#fff;color:#111;height:24px;line-height:1.2;overflow:hidden;white-space:nowrap}' +
     '#fsPrint table.ft th{background:#0b5d3b;color:#fff;font-size:14px;height:auto;padding:5px 3px;white-space:normal}' +
     '#fsPrint table.ft td.nm{text-align:left;padding-left:8px;white-space:normal}' +
     '#fsPrint table.ft td.cm{font-size:14px;padding:1px 2px}' +
@@ -285,7 +286,7 @@
     '  .fsHide{display:none!important}' +
     '  .fsAnc{width:100%!important;max-width:none!important;min-width:0!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;position:static!important;transform:none!important;overflow:visible!important;height:auto!important;display:block!important;float:none!important;zoom:1!important;background:#fff!important}' +
     '  html,body{background:#fff!important;margin:0!important;padding:0!important}' +
-    '  #fsPrint{border:0;border-radius:0;padding:10px 12px}' +
+    '  #fsPrint{border:0;border-radius:0;padding:28px 30px}' +
     '  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
     '}';
 
