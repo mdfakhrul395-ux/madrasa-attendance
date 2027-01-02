@@ -9,8 +9,10 @@
  * কী কী করে:
  * ১) শিক্ষার্থীর ফোন: একবার লগইন করার পর পরের বার থেকে পুরো মাদরাসার শিক্ষার্থী তালিকা না পড়ে শুধু নিজের ডকুমেন্ট পড়ে
  *    (আগে প্রতিবার অ্যাপ খুললে ২০০ জনের তালিকা পড়ত)। নাম-বাছাইয়ের পাতা খুললে পুরো তালিকা আবার আনে।
- * ২) শিক্ষকের হোম: মেধাতালিকার জন্য ওই পরীক্ষার সব মার্কশিট প্রতিবার পড়ার বদলে ৩০ মিনিট ফোনে জমা রাখে।
- * ৩) আগের দিনগুলোর হাজিরা (২ দিনের আগের): ১২ ঘণ্টা ফোনে জমা রাখে (হোমের ৭ দিনের চার্ট, মাসিক সারাংশ)।
+ * ২) শিক্ষকের হোম: মেধাতালিকার জন্য ওই পরীক্ষার সব মার্কশিট প্রতিবার পড়ার বদলে ২ ঘণ্টা ফোনে জমা রাখে;
+ *    "এ মাসের বেতন" ২০ মিনিট জমা (লাইভ লিসেনারের বদলে একবার পড়া)।
+ * ৩) আগের দিনগুলোর হাজিরা (হোমের ৭ দিনের চার্ট, মাসিক সারাংশ): ৩ দিনের আগের ৭ দিন, ২ দিন আগের ২৪ ঘণ্টা,
+ *    গতকালের ১ ঘণ্টা ফোনে জমা রাখে (ছোট আকারে, যাতে ৮০০ শিক্ষার্থীতেও ফোনের জায়গা না ফুরায়)।
  * ৪) শিক্ষার্থীর নোটিশ ও ডায়েরি: সর্বশেষ ২০টি (আগে ৫০টি)।
  * ৫) ব্যবহার-গণনা (usage-tracker.js) নিজের লেখাকেই গুনে প্রতি ৩০ সেকেন্ডে আবার লিখছিল (চক্র); সেই অপ্রয়োজনীয় লেখা বন্ধ।
  * ৬) সুপার অ্যাডমিনের 📊 পাতায় "এই ফোনে কোন কালেকশন থেকে কত রিড" তালিকা যোগ (ক্যাশ বাদে), কোথায় বেশি রিড যাচ্ছে বোঝার জন্য।
@@ -109,10 +111,13 @@
   // =====================================================================
   // ২-৪) জমা রাখা ও সীমা (results / attendance / notices / diary)
   // =====================================================================
-  const MERIT_TTL = 30 * 60 * 1000;
-  const OLDATT_TTL = 12 * 3600 * 1000;
+  const MERIT_TTL = 2 * 3600 * 1000;      // মেধাতালিকা: ২ ঘণ্টা (নতুন মার্কশিট সংরক্ষণ হলে বা ↻ চাপলে সাথে সাথে মুছে যায়)
+  const FEESM_TTL = 20 * 60 * 1000;       // হোমের "এ মাসের বেতন": ২০ মিনিট
+  const H = 3600 * 1000;
+  // আগের দিনের হাজিরা কতক্ষণ জমা থাকবে: ৩ দিনের আগের = ৭ দিন, ২ দিন আগের = ২৪ ঘণ্টা, গতকাল = ১ ঘণ্টা
+  const oldAttTtl = ds => (ds <= daysAgoStr(3) ? 7 * 24 * H : ds <= daysAgoStr(2) ? 24 * H : 1 * H);
   const prevCollection = db.collection.bind(db);
-  const WATCH = { results: 1, attendance: 1, notices: 1, diary: 1 };
+  const WATCH = { results: 1, attendance: 1, notices: 1, diary: 1, fees_monthly: 1 };
   const isW = (o, f) => o && o[0] === 'where' && o[1][0] === f && o[1][1] === '==';
   const isO = (o, f, dir) => o && o[0] === 'orderBy' && o[1][0] === f && (!dir || o[1][1] === dir);
 
@@ -149,15 +154,23 @@
             return snap;
           });
         }
-        // শিক্ষক: ২ দিনের আগের কোনো দিনের পুরো হাজিরা (হোমের সাপ্তাহিক চার্ট, মাসিক সারাংশ)
+        // শিক্ষক: গতকাল বা তার আগের কোনো দিনের পুরো হাজিরা (হোমের সাপ্তাহিক চার্ট, মাসিক সারাংশ)
         if (name === 'attendance' && ops.length === 2 && isW(ops[0], 'madrasaId') && isW(ops[1], 'date') && isRole('teacher') &&
-            typeof ops[1][1][2] === 'string' && ops[1][1][2] <= daysAgoStr(2) && !document.getElementById('tlWrap')) {
-          const key = 'rd:att:' + ops[0][1][2] + '|' + ops[1][1][2];
-          const hit = cget(key, OLDATT_TTL);
+            typeof ops[1][1][2] === 'string' && ops[1][1][2] <= daysAgoStr(1) && !document.getElementById('tlWrap')) {
+          const ds = ops[1][1][2];
+          const key = 'rd:att:' + ops[0][1][2] + '|' + ds;
+          const hit = cget(key, oldAttTtl(ds));
           if (hit) return Promise.resolve(fakeSnap(hit));
           const q = build(name, ops);
           return q.get().then(snap => {
-            cput(key, snap.docs.map(d => ({ id: d.id, d: d.data() })));
+            // ছোট আকারে জমা (ঘর ও নম্বর, বাকি তথ্য শুধু থাকলে)
+            cput(key, snap.docs.map(d => {
+              const x = d.data();
+              const o = { studentId: x.studentId, status: x.status, date: x.date, madrasaId: x.madrasaId };
+              if (x.timeLeftHome) o.timeLeftHome = x.timeLeftHome;
+              if (x.reason) o.reason = x.reason;
+              return { id: d.id, d: o };
+            }));
             trimOld('rd:att:', 14);
             return snap;
           });
@@ -169,6 +182,25 @@
   }
 
   function runSnap(name, ops, args) {
+    try {
+      // শিক্ষকের হোম: "এ মাসের বেতন" — লাইভ লিসেনারের বদলে ২০ মিনিটের জমা (↻ বা বেতন লিখলে সাথে সাথে নতুন)
+      if (name === 'fees_monthly' && ops.length === 2 && isW(ops[0], 'madrasaId') && isW(ops[1], 'month') && isRole('teacher') &&
+          typeof args[0] === 'function' && document.getElementById('dashboardScreen')) {
+        const next = args[0], errCb = typeof args[1] === 'function' ? args[1] : null;
+        const key = 'rd:feesm:' + ops[0][1][2] + '|' + ops[1][1][2];
+        let live = true;
+        const deliver = snap => { if (live) { try { next(snap); } catch (e) { console.error(e); } } };
+        const hit = cget(key, FEESM_TTL);
+        if (hit) { setTimeout(() => deliver(fakeSnap(hit)), 0); }
+        else {
+          build(name, ops).get().then(snap => {
+            cput(key, snap.docs.map(d => { const x = d.data(); return { id: d.id, d: { studentId: x.studentId, status: x.status, amount: x.amount, month: x.month } }; }));
+            deliver(snap);
+          }).catch(err => { if (live && errCb) errCb(err); });
+        }
+        return function () { live = false; };
+      }
+    } catch (e) { console.warn('[reads-diet] বেতনের জমা ব্যর্থ, সাধারণ পথে', e); }
     let use = ops;
     try { use = limitedOps(name, ops) || ops; } catch (e) { use = ops; }
     const q = build(name, use);
@@ -211,6 +243,7 @@
     if (typeof path !== 'string') return;
     if (path.indexOf('results') === 0) clearKeys('rd:merit:');
     if (path.indexOf('attendance') === 0) clearKeys('rd:att:');
+    if (path.indexOf('fees_monthly') === 0) clearKeys('rd:feesm:');
   }
   try {
     const DR = F.DocumentReference.prototype, WB = F.WriteBatch.prototype, CR = F.CollectionReference.prototype;
@@ -233,11 +266,11 @@
     };
     const oa = CR.add;
     if (typeof oa === 'function') CR.add = function () { const path = this && this.path; invalidate(path); return afterSettle(oa.apply(this, arguments), path); };
-  } catch (e) { console.warn('[reads-diet] লেখার হুক বসানো যায়নি', e); clearKeys('rd:merit:'); clearKeys('rd:att:'); }
+  } catch (e) { console.warn('[reads-diet] লেখার হুক বসানো যায়নি', e); clearKeys('rd:merit:'); clearKeys('rd:att:'); clearKeys('rd:feesm:'); }
 
   const prevRefresh = window.dashRefresh;
   window.dashRefresh = function () {
-    clearKeys('rd:merit:'); clearKeys('rd:att:');
+    clearKeys('rd:merit:'); clearKeys('rd:att:'); clearKeys('rd:feesm:');
     if (typeof prevRefresh === 'function') return prevRefresh.apply(this, arguments);
   };
 
